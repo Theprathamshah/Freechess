@@ -21,19 +21,20 @@ export default function MoveInfo() {
   const { speak, stop, isPlaying, isSupported } = useTTS(explanationText);
 
   const [isMuted, setIsMuted] = useAtom(isExplanationMutedAtom);
-  const lastPlayedPositionRef = useRef<typeof position | null>(null);
+  const lastPlayedMoveRef = useRef<typeof position.lastMove>(undefined);
 
   useEffect(() => {
     let timer: NodeJS.Timeout | undefined;
-    // Explanation text exists, auto-play enabled (not muted), audio is supported, and position has changed
+    // Explanation text exists, auto-play enabled (not muted), audio is supported, and the move has changed
+    // (the position itself also changes when its engine lines are updated)
     if (
       !isMuted &&
       isSupported &&
       explanationText &&
-      lastPlayedPositionRef.current !== position
+      lastPlayedMoveRef.current !== position.lastMove
     ) {
-      lastPlayedPositionRef.current = position;
       timer = setTimeout(() => {
+        lastPlayedMoveRef.current = position.lastMove;
         speak();
       }, 50);
     }

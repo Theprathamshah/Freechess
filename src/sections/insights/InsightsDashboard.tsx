@@ -47,7 +47,6 @@ export function InsightsDashboard() {
     unanalyzedCount,
     analyzedCount,
     totalCount,
-    cloudJobStatus,
     isReady,
   } = useChessInsights(username);
 
@@ -96,7 +95,7 @@ export function InsightsDashboard() {
                 Chess Insights
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Your unified chess identity · Powered by cloud Stockfish analysis
+                Your unified chess identity · Analyzed by Stockfish in your browser
               </Typography>
             </Box>
 
@@ -131,7 +130,7 @@ export function InsightsDashboard() {
                   sx={{ borderRadius: 6, px: 2 }}
                 >
                   {isAnalyzing
-                    ? `${cloudJobStatus === "queued" ? "Queueing…" : "Analyzing…"} ${Math.round(progress)}%`
+                    ? `Analyzing… ${Math.round(progress)}%`
                     : `Analyze ${unanalyzedCount}`}
                 </Button>
               )}
@@ -210,7 +209,7 @@ export function InsightsDashboard() {
                   startIcon={
                     isFetching
                       ? <CircularProgress size={16} color="inherit" />
-                      : <Icon icon="mdi:cloud-download-outline" height={18} />
+                      : <Icon icon="mdi:download" height={18} />
                   }
                   sx={{ borderRadius: 2, height: 40, whiteSpace: "nowrap" }}
                   fullWidth
@@ -233,7 +232,7 @@ export function InsightsDashboard() {
               <Chip
                 key={t}
                 label={
-                  t === "combined" ? "Unified Identity" : t === "local" ? "Saved Games" : "External Cloud"
+                  t === "combined" ? "Unified Identity" : t === "local" ? "Saved Games" : "Imported Games"
                 }
                 onClick={() => setAnalysisTarget(t)}
                 variant={analysisTarget === t ? "filled" : "outlined"}
@@ -241,7 +240,7 @@ export function InsightsDashboard() {
                 icon={
                   <Icon
                     icon={
-                      t === "combined" ? "mdi:earth" : t === "local" ? "mdi:database" : "mdi:cloud"
+                      t === "combined" ? "mdi:earth" : t === "local" ? "mdi:database" : "mdi:download"
                     }
                     height={14}
                   />
@@ -293,7 +292,7 @@ export function InsightsDashboard() {
           <Typography color="text.secondary" maxWidth={440} mx="auto">
             Fetch games from Lichess or Chess.com above, then click{" "}
             <strong style={{ color: GOLD }}>Analyze</strong> to run Stockfish.
-            Results appear here as cloud jobs complete.
+            Results appear here as each game is analyzed.
           </Typography>
         </Box>
       )}

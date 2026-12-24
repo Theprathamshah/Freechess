@@ -39,6 +39,8 @@ export interface GameEval {
   accuracy: Accuracy;
   estimatedElo?: EstimatedElo;
   settings: EngineSettings;
+  /** From a share link: only the start of the best line is known */
+  hasPartialLines?: boolean;
 }
 
 export interface EvaluatePositionWithUpdateParams {

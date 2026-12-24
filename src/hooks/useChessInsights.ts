@@ -1,25 +1,26 @@
 import { useGameDatabase } from "./useGameDatabase";
 import { MoveClassification } from "@/types/enums";
-import { CloudGame, Game, LoadedGame } from "@/types/game";
+import { Game, LoadedGame } from "@/types/game";
 import { GameEval } from "@/types/eval";
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Chess } from "chess.js";
 import { getLichessUserRecentGames } from "@/lib/lichess";
 import { getChessComUserRecentGames } from "@/lib/chessCom";
-import {
-  fetchCloudGames,
-  getCloudAnalysisJob,
-  ingestGamesToCloud,
-  queueCloudAnalysis,
-} from "@/lib/cloudInsightsApi";
+import { getEvaluateGameParams, getGameFromPgn } from "@/lib/chess";
+import { Stockfish17 } from "@/lib/engine/stockfish17";
+import { UciEngine } from "@/lib/engine/uciEngine";
+import { getRecommendedWorkersNb } from "@/lib/engine/worker";
+
+const BATCH_ANALYSIS_DEPTH = 12;
+const BATCH_ANALYSIS_MULTI_PV = 2; // Lowest value UciEngine accepts
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type AnalysisTarget = "local" | "external" | "combined";
 
-export type ExtendedGame = (Game | (LoadedGame & { eval?: GameEval }));
+type ImportedGame = LoadedGame & { eval?: GameEval };
 
-export type CloudAnalysisJobStatus = "idle" | "queued" | "processing";
+export type ExtendedGame = Game | ImportedGame;
 
 export interface ColorStats {
   games: number;
@@ -233,25 +234,25 @@ function detectTermination(game: ExtendedGame): string {
 // ─── Main Hook ───────────────────────────────────────────────────────────────
 
 export const useChessInsights = (username: string) => {
-  const { games, isReady: isDbReady } = useGameDatabase(true);
-  const [cloudGames, setCloudGames] = useState<CloudGame[]>([]);
+  const { games, setGameEval, isReady: isDbReady } = useGameDatabase(true);
+  // Imported games only live in memory: they are lost on page reload
+  const [importedGames, setImportedGames] = useState<ImportedGame[]>([]);
   const [analysisTarget, setAnalysisTarget] = useState<AnalysisTarget>("combined");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
-  const [cloudJobStatus, setCloudJobStatus] = useState<CloudAnalysisJobStatus>("idle");
-
-  const refreshCloudGames = useCallback(async () => {
-    const fetchedCloudGames = await fetchCloudGames("all", true);
-    setCloudGames(fetchedCloudGames);
-  }, []);
+  const engineRef = useRef<UciEngine | null>(null);
+  const isMountedRef = useRef(false);
 
   useEffect(() => {
-    refreshCloudGames().catch((error) => {
-      console.error("Failed to load cloud games", error);
-    });
-  }, [refreshCloudGames]);
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      engineRef.current?.shutdown();
+      engineRef.current = null;
+    };
+  }, []);
 
   // ── Fetch external games ──────────────────────────────────────────────────
 
@@ -267,45 +268,29 @@ export const useChessInsights = (username: string) => {
           ? await getLichessUserRecentGames(externalUsername)
           : await getChessComUserRecentGames(externalUsername);
 
-      await ingestGamesToCloud(platform, fetched);
-      await refreshCloudGames();
+      setImportedGames((prev) => {
+        const fetchedIds = new Set(fetched.map((game) => game.id));
+        const prevEvals = new Map(prev.map((game) => [game.id, game.eval]));
+        return [
+          ...fetched.map((game) => ({ ...game, eval: prevEvals.get(game.id) })),
+          ...prev.filter((game) => !fetchedIds.has(game.id)),
+        ];
+      });
       setAnalysisTarget("external");
     } catch (err) {
       setFetchError(err instanceof Error ? err.message : "Failed to fetch games");
     } finally {
       setIsFetching(false);
     }
-  }, [refreshCloudGames]);
+  }, []);
 
   // ── Combine relevant games ────────────────────────────────────────────────
 
-  const cloudExtendedGames = useMemo(
-    () =>
-      cloudGames.map((game) => ({
-        id: game.id,
-        pgn: game.pgn,
-        date: game.playedAt ?? undefined,
-        white: {
-          name: game.whiteName,
-          rating: game.whiteRating ?? undefined,
-        },
-        black: {
-          name: game.blackName,
-          rating: game.blackRating ?? undefined,
-        },
-        result: game.result ?? undefined,
-        timeControl: game.timeControl ?? undefined,
-        url: game.url ?? undefined,
-        eval: game.eval,
-      })),
-    [cloudGames]
-  );
-
   const allRelevantGames = useMemo((): ExtendedGame[] => {
     if (analysisTarget === "local") return games;
-    if (analysisTarget === "external") return cloudExtendedGames;
-    return [...games, ...cloudExtendedGames];
-  }, [games, cloudExtendedGames, analysisTarget]);
+    if (analysisTarget === "external") return importedGames;
+    return [...games, ...importedGames];
+  }, [games, importedGames, analysisTarget]);
 
   const analyzedGames = useMemo(() =>
     allRelevantGames.filter(g => !!g.eval), [allRelevantGames]);
@@ -592,44 +577,68 @@ export const useChessInsights = (username: string) => {
 
   const startBatchAnalysis = useCallback(async () => {
     if (unanalyzedGames.length === 0 || isAnalyzing) return;
-    const cloudUnanalyzedIds = cloudGames
-      .filter((game) => !game.eval)
-      .map((game) => game.id);
-    if (cloudUnanalyzedIds.length === 0) return;
 
     setIsAnalyzing(true);
-    setCloudJobStatus("queued");
+    setFetchError(null);
     setProgress(0);
 
     try {
-      const jobIds = await queueCloudAnalysis(cloudUnanalyzedIds, 12, 1);
-      const pending = new Set(jobIds);
-      let completedJobs = 0;
+      const engine = await Stockfish17.create(true);
+      if (!isMountedRef.current) {
+        engine.shutdown();
+        return;
+      }
+      engineRef.current = engine;
 
-      while (pending.size > 0) {
-        await new Promise((resolve) => setTimeout(resolve, 1250));
-        setCloudJobStatus("processing");
+      const workersNb = getRecommendedWorkersNb();
+      let failedCount = 0;
 
-        for (const jobId of Array.from(pending)) {
-          const job = await getCloudAnalysisJob(jobId);
-          if (job.status === "completed" || job.status === "failed") {
-            pending.delete(jobId);
-            completedJobs += 1;
-            setProgress((completedJobs / jobIds.length) * 100);
+      for (const [index, game] of unanalyzedGames.entries()) {
+        try {
+          const gameEval = await engine.evaluateGame({
+            ...getEvaluateGameParams(getGameFromPgn(game.pgn)),
+            depth: BATCH_ANALYSIS_DEPTH,
+            multiPv: BATCH_ANALYSIS_MULTI_PV,
+            playersRatings: {
+              white: game.white.rating,
+              black: game.black.rating,
+            },
+            workersNb,
+            setEvaluationProgress: (gameProgress) =>
+              setProgress(
+                ((index + gameProgress / 100) / unanalyzedGames.length) * 100
+              ),
+          });
+
+          if (typeof game.id === "number") {
+            await setGameEval(game.id, gameEval);
+          } else {
+            setImportedGames((prev) =>
+              prev.map((g) => (g.id === game.id ? { ...g, eval: gameEval } : g))
+            );
           }
+        } catch (err) {
+          // One unreadable game should not stop the whole batch
+          console.error(`Failed to analyze game ${game.id}`, err);
+          failedCount++;
         }
       }
 
-      await refreshCloudGames();
+      if (failedCount > 0) {
+        setFetchError(
+          `${failedCount} of ${unanalyzedGames.length} games could not be analyzed`
+        );
+      }
     } catch (err) {
-      console.error("Cloud analysis failed", err);
-      setFetchError(err instanceof Error ? err.message : "Cloud analysis failed");
+      console.error("Analysis failed", err);
+      setFetchError(err instanceof Error ? err.message : "Analysis failed");
     } finally {
-      setCloudJobStatus("idle");
+      engineRef.current?.shutdown();
+      engineRef.current = null;
       setIsAnalyzing(false);
       setProgress(0);
     }
-  }, [cloudGames, unanalyzedGames.length, isAnalyzing, refreshCloudGames]);
+  }, [unanalyzedGames, isAnalyzing, setGameEval]);
 
   return {
     stats,
@@ -644,7 +653,6 @@ export const useChessInsights = (username: string) => {
     unanalyzedCount: unanalyzedGames.length,
     analyzedCount: analyzedGames.length,
     totalCount: allRelevantGames.length,
-    cloudJobStatus,
     isReady: isDbReady,
   };
 };

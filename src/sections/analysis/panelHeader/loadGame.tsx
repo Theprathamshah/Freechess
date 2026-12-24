@@ -1,5 +1,6 @@
 import LoadGameButton from "../../loadGame/loadGameButton";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, Snackbar } from "@mui/material";
 import { useChessActions } from "@/hooks/useChessActions";
 import {
   boardAtom,
@@ -14,6 +15,9 @@ import { Chess } from "chess.js";
 import { useRouter } from "next/router";
 import { GameEval } from "@/types/eval";
 import { fetchLichessGame } from "@/lib/lichess";
+import { isShareHash, parseShareHash } from "@/lib/shareLink";
+
+type ShareLinkIssue = "invalid" | "damagedAnalysis";
 
 export default function LoadGame() {
   const router = useRouter();
@@ -24,6 +28,8 @@ export default function LoadGame() {
   const setEval = useSetAtom(gameEvalAtom);
   const setBoardOrientation = useSetAtom(boardOrientationAtom);
   const evaluationProgress = useAtomValue(evaluationProgressAtom);
+
+  const [shareLinkIssue, setShareLinkIssue] = useState<ShareLinkIssue>();
 
   const joinedGameHistory = useMemo(() => game.history().join(), [game]);
 
@@ -62,6 +68,35 @@ export default function LoadGame() {
   }, [gameFromUrl, lichessGameId, orientationParam, resetAndSetGamePgn]);
 
   useEffect(() => {
+    let isCancelled = false;
+
+    const loadSharedGame = async () => {
+      const { hash } = window.location;
+      if (!isShareHash(hash)) return;
+      setShareLinkIssue(undefined);
+
+      try {
+        const shared = await parseShareHash(hash);
+        // Another game may have been loaded in the meantime
+        if (isCancelled || window.location.hash !== hash) return;
+        resetAndSetGamePgn(shared.pgn, shared.boardOrientation, shared.gameEval);
+        if (shared.isEvalDamaged) setShareLinkIssue("damagedAnalysis");
+      } catch (error) {
+        console.warn("Failed to load share link", error);
+        if (!isCancelled) setShareLinkIssue("invalid");
+      }
+    };
+
+    loadSharedGame();
+    window.addEventListener("hashchange", loadSharedGame);
+
+    return () => {
+      isCancelled = true;
+      window.removeEventListener("hashchange", loadSharedGame);
+    };
+  }, [resetAndSetGamePgn]);
+
+  useEffect(() => {
     const eventHandler = (event: MessageEvent) => {
       try {
         if (!event?.data?.pgn) return;
@@ -86,23 +121,37 @@ export default function LoadGame() {
     (!!game.getHeaders().White && game.getHeaders().White !== "?") ||
     game.history().length > 0;
 
-  if (evaluationProgress) return null;
-
   return (
-    <LoadGameButton
-      label={isGameLoaded ? "Load another game" : "Load game"}
-      size="small"
-      setGame={async (game) => {
-        await router.replace(
-          {
-            query: {},
-            pathname: router.pathname,
-          },
-          undefined,
-          { shallow: true, scroll: false }
-        );
-        resetAndSetGamePgn(game.pgn());
-      }}
-    />
+    <>
+      {!evaluationProgress && (
+        <LoadGameButton
+          label={isGameLoaded ? "Load another game" : "Load game"}
+          size="small"
+          setGame={async (game) => {
+            await router.replace(
+              {
+                query: {},
+                pathname: router.pathname,
+              },
+              undefined,
+              { shallow: true, scroll: false }
+            );
+            resetAndSetGamePgn(game.pgn());
+          }}
+        />
+      )}
+
+      <Snackbar open={shareLinkIssue !== undefined}>
+        <Alert
+          severity={shareLinkIssue === "invalid" ? "error" : "warning"}
+          variant="filled"
+          onClose={() => setShareLinkIssue(undefined)}
+        >
+          {shareLinkIssue === "invalid"
+            ? "This share link is incomplete or invalid. Ask for it to be copied and sent again."
+            : "The end of this share link is missing or damaged, so the game is being analyzed again."}
+        </Alert>
+      </Snackbar>
+    </>
   );
 }

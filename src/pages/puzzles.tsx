@@ -299,6 +299,36 @@ export default function PuzzlesPage() {
                 </Paper>
               )}
 
+              {status === "revealed" && (
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 1.5,
+                    bgcolor: "rgba(255,255,255,0.02)",
+                    borderColor: "rgba(255,255,255,0.06)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <Box display="flex" alignItems="center" gap={1.5}>
+                    <Icon icon="mdi:eye-outline" color={GOLD} height={24} />
+                    <Typography variant="body2" fontWeight={700}>
+                      Solution shown
+                    </Typography>
+                  </Box>
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    size="small"
+                    onClick={skipPuzzle}
+                    sx={{ px: 3, fontWeight: 700 }}
+                  >
+                    Next Puzzle
+                  </Button>
+                </Paper>
+              )}
+
               {status === "failed" && (
                 <Paper
                   variant="outlined"

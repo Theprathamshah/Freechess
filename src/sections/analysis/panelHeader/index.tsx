@@ -5,10 +5,11 @@ import LoadGame from "./loadGame";
 import AnalyzeButton from "./analyzeButton";
 import LinearProgressBar from "@/components/LinearProgressBar";
 import { useAtomValue } from "jotai";
-import { evaluationProgressAtom } from "../states";
+import { evaluationProgressAtom, gameEvalAtom } from "../states";
 
 export default function PanelHeader() {
   const evaluationProgress = useAtomValue(evaluationProgressAtom);
+  const gameEval = useAtomValue(gameEvalAtom);
 
   return (
     <Grid
@@ -45,6 +46,13 @@ export default function PanelHeader() {
         <AnalyzeButton />
         <LinearProgressBar value={evaluationProgress} label="Analyzing..." />
       </Grid>
+
+      {gameEval?.hasPartialLines && !evaluationProgress && (
+        <Typography variant="caption" color="text.secondary" align="center">
+          This analysis comes from a shared link. Use &quot;Analyze again&quot;
+          to check it with your own engine.
+        </Typography>
+      )}
     </Grid>
   );
 }

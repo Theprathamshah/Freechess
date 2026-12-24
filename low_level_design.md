@@ -1,6 +1,6 @@
 # Low-Level Design (LLD) Document: Freechess
 
-This document provides a detailed, file-by-file and module-by-module breakdown of the architectural components in Freechess. It details state structures, class interfaces, DB schemas, background task locking, and LLM integrations.
+This document provides a detailed, file-by-file and module-by-module breakdown of the architectural components in Freechess. It details state structures, class interfaces, local storage, and LLM integrations.
 
 ---
 
@@ -104,7 +104,7 @@ Wraps the browser `Worker` instance to coordinate UCI inputs and outputs using p
 
 ---
 
-## 3. Storage Layer & API Design
+## 3. Storage Layer
 
 ### 3.1. Local Browser Storage: IndexedDB Schema
 
@@ -130,90 +130,9 @@ Managed through `src/hooks/useGameDatabase.ts` utilizing the `idb` library.
   }
   ```
 
-### 3.2. Relational Database Schema (PostgreSQL)
+### 3.2. Imported Insights Games
 
-Initialized via [cloud-insights-schema.sql](file:///Users/prathamshah/Desktop/Work/Personal/Freechess/src/server/sql/cloud-insights-schema.sql).
-
-```
-  ┌──────────┐          ┌──────────┐          ┌───────────────┐
-  │  users   │1       * │  games   │1       1 │analysis_result│
-  ├──────────┤─────────>├──────────┤─────────>├───────────────┤
-  │ id (PK)  │          │ id (PK)  │          │ game_id (PK)  │
-  └──────────┘          │ user_id  │          │ eval_json     │
-      │1                └──────────┘          └───────────────┘
-      │                       ▲1
-      │*                      │
-  ┌───────────────┐           │
-  │ analysis_jobs │*          │
-  ├───────────────┤───────────┘
-  │ id (PK)       │
-  │ game_id (FK)  │
-  │ status        │
-  └───────────────┘
-```
-
-### 3.3. API Endpoint Contracts
-
-All API endpoints reside under `src/pages/api/`. Non-public endpoints enforce auth verification via Clerk's `requireUserId`.
-
-#### 1. Ingest External Games (`/api/ingest/games`)
-
-* **Method**: `POST`
-* **Request Body**:
-  ```json
-  {
-    "source": "lichess" | "chess.com",
-    "games": [{ "id": "external_id", "pgn": "...", "date": "...", "white": {}, "black": {}, "result": "..." }]
-  }
-  ```
-* **Logic**:
-  1. Extracts user identity from Clerk.
-  2. For each game, calls `getPgnSha256(pgn)` and generates R2 object key: `users/${userId}/${source}/${externalGameId}.pgn`.
-  3. Uploads the raw PGN string to Cloudflare R2 bucket.
-  4. Performs transactional `INSERT` into the `games` table. Resolves conflicts using `ON CONFLICT (source, external_game_id) DO UPDATE`.
-* **Response (200)**: `{ inserted: number, updated: number, games: CloudGame[] }`
-
-#### 2. Query User Games (`/api/games`)
-
-* **Method**: `GET`
-* **Params**: `source` (`'lichess' | 'chess.com' | 'all'`), `includeEval` (`'true' | 'false'`)
-* **Logic**: Returns list of games metadata from Postgres. If `includeEval` is true, performs a `LEFT JOIN` on the `analysis_results` table.
-* **Response (200)**: `{ games: CloudGame[] }`
-
-#### 3. Queue Analysis Jobs (`/api/analysis/jobs`)
-
-* **Method**: `POST`
-* **Request Body**: `{ gameIds: string[], depth?: number, multiPv?: number }`
-* **Logic**: Enqueues new jobs in `analysis_jobs` with status `'queued'`.
-* **Response (200)**: `{ jobIds: string[] }`
-
-#### 4. Background Job Tick Worker (`/api/analysis/worker`)
-
-* **Method**: `POST`
-* **Headers**: `Authorization: Bearer <ANALYSIS_WORKER_TOKEN>`
-* **Process flow (`src/server/analysis/processor.ts`)**:
-  1. Executes atomic update with lock selection:
-     ```sql
-     UPDATE analysis_jobs j
-     SET status = 'processing', updated_at = NOW()
-     FROM games g
-     WHERE j.id = (
-       SELECT id FROM analysis_jobs
-       WHERE status = 'queued'
-       ORDER BY created_at ASC
-       LIMIT 1
-       FOR UPDATE SKIP LOCKED
-     ) AND g.id = j.game_id
-     RETURNING j.id, j.game_id, j.user_id, j.depth, j.multi_pv, g.white_rating, g.black_rating, g.pgn_r2_key;
-     ```
-  2. If no job returns, exits early (`{ processed: false }`).
-  3. Fetches PGN payload from R2 using `pgn_r2_key`.
-  4. Instantiates a server-side `Chess` board, loops moves to collect FEN list.
-  5. Sequentially retrieves FEN calculations from Lichess Cloud Eval API.
-  6. Computes estimated ELO rating, move classification, and game accuracy.
-  7. Writes evaluations to `analysis_results` and updates the job status to `'completed'`.
-  8. If an exception occurs, marks the job as `'failed'` and logs the error details.
-* **Response (200)**: `{ processed: true, jobId: string, status: 'completed' | 'failed' }`
+`src/hooks/useChessInsights.ts` keeps games imported from Lichess and Chess.com in React state (`ImportedGame[]`). They are not persisted and are lost on page reload.
 
 ---
 

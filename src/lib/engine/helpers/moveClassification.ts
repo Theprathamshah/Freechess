@@ -129,7 +129,7 @@ export const getMovesClassification = (
   return positions;
 };
 
-const getMoveBasicClassification = (
+export const getMoveBasicClassification = (
   lastPositionWinPercentage: number,
   positionWinPercentage: number,
   isWhiteMove: boolean
