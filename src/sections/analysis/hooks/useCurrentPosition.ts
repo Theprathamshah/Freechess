@@ -72,8 +72,10 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
 
     setCurrentPosition(position);
 
+    let isCancelled = false;
+
     if (
-      !position.eval &&
+      (!position.eval || gameEval?.hasPartialLines) &&
       engine?.getIsReady() &&
       engine.name &&
       !board.isCheckmate() &&
@@ -114,6 +116,12 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
         }));
 
         return rawPositionEval;
+      };
+
+      const completeSharedLines = async (sharedEval: PositionEval) => {
+        const { lines } = await getFenEngineEval(board.fen());
+        if (isCancelled) return;
+        setCurrentPosition({ ...position, eval: { ...sharedEval, lines } });
       };
 
       const getPositionEval = async () => {
@@ -160,10 +168,15 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
         });
       };
 
-      getPositionEval();
+      if (position.eval) {
+        completeSharedLines(position.eval);
+      } else {
+        getPositionEval();
+      }
     }
 
     return () => {
+      isCancelled = true;
       if (engine?.getIsReady()) {
         engine?.stopAllCurrentJobs();
       }
