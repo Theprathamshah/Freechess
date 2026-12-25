@@ -1,67 +1,39 @@
-import { useState, useEffect, useCallback } from "react";
+import { getEnglishVoices, getSpokenText } from "@/lib/speech";
+import { useAtom } from "jotai";
+import { atomWithStorage } from "jotai/utils";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+// Empty to use the most natural voice available
+const voiceNameAtom = atomWithStorage("explanationVoice", "");
 
 interface UseTTSResult {
   isSupported: boolean;
   isPlaying: boolean;
+  /** Starting with the one used by default */
+  voices: SpeechSynthesisVoice[];
+  voiceName: string;
+  selectVoice: (voiceName: string) => void;
   speak: () => void;
   stop: () => void;
 }
 
-const preprocessChessTextForTTS = (text: string): string => {
-  if (!text) return text;
-
-  let processed = text;
-
-  // Handle castling first
-  processed = processed.replace(/\bO-O-O\b/g, "castles queen side");
-  processed = processed.replace(/\bO-O\b/g, "castles king side");
-
-  const pieceNames: Record<string, string> = {
-    K: "King ",
-    Q: "Queen ",
-    R: "Rook ",
-    B: "Bishop ",
-    N: "Knight ",
-  };
-
-  // Match standard chess notation (e.g., Nxd4, exd5, a8=Q+, Rae1#)
-  const sanRegex =
-    /\b([KQRBN]?)([a-h]?[1-8]?)(x?)([a-h][1-8])(?:=([QRBN]))?([+#]?)(?!\w)/g;
-
-  processed = processed.replace(
-    sanRegex,
-    (_, piece, disambiguation, capture, dest, promotion, check) => {
-      let res = "";
-      if (piece) res += pieceNames[piece];
-      if (disambiguation) res += disambiguation + " ";
-      if (capture) res += "takes ";
-      res += dest;
-      if (promotion) res += " equals " + pieceNames[promotion].trim();
-      if (check === "+") res += " check";
-      if (check === "#") res += " checkmate";
-
-      return res.trim(); // Trim extra spaces just in case
-    }
-  );
-
-  return processed.replace(/\s+/g, " ").trim();
-};
-
 export const useTTS = (text: string | undefined): UseTTSResult => {
-  const [isSupported, setIsSupported] = useState<boolean>(false);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [isSupported, setIsSupported] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [allVoices, setAllVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [voiceName, setVoiceName] = useAtom(voiceNameAtom);
+
+  const voices = useMemo(() => getEnglishVoices(allVoices), [allVoices]);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      setIsSupported(true);
+    if (!("speechSynthesis" in window)) return;
+    setIsSupported(true);
 
-      const updateVoices = () => {
-        setVoices(window.speechSynthesis.getVoices());
-      };
-      updateVoices();
-      window.speechSynthesis.onvoiceschanged = updateVoices;
-    }
+    const updateVoices = () => {
+      setAllVoices(window.speechSynthesis.getVoices());
+    };
+    updateVoices();
+    window.speechSynthesis.onvoiceschanged = updateVoices;
   }, []);
 
   const stop = useCallback(() => {
@@ -74,57 +46,42 @@ export const useTTS = (text: string | undefined): UseTTSResult => {
     stop();
   }, [text, stop]);
 
-  const speak = useCallback(() => {
-    if (!isSupported || !text) return;
+  const speakWith = useCallback(
+    (name: string) => {
+      if (!isSupported || !text) return;
 
-    stop();
+      stop();
 
-    const processedText = preprocessChessTextForTTS(text);
-    const speech = new SpeechSynthesisUtterance(processedText);
-    speech.lang = "en-US";
-    speech.rate = 0.95;
-    speech.pitch = 1.05;
-    let selectedVoice = null;
-    const preferredVoices = [
-      "Google US English",
-      "Google UK English Female",
-      "Microsoft Zira",
-      "Microsoft Aria",
-      "Samantha",
-      "Karen",
-      "Daniel",
-    ];
+      const speech = new SpeechSynthesisUtterance(getSpokenText(text));
+      const voice = voices.find((voice) => voice.name === name) ?? voices[0];
+      if (voice) speech.voice = voice;
+      speech.lang = voice?.lang ?? "en-US";
 
-    for (const pref of preferredVoices) {
-      selectedVoice = voices.find((v) => v.name.includes(pref));
-      if (selectedVoice) break;
-    }
+      speech.onstart = () => setIsPlaying(true);
+      speech.onend = () => setIsPlaying(false);
+      speech.onerror = () => setIsPlaying(false);
 
-    if (!selectedVoice) {
-      selectedVoice = voices.find(
-        (v) =>
-          v.lang.startsWith("en") &&
-          (v.name.includes("Female") || v.name.includes("Woman"))
-      );
-    }
-    if (!selectedVoice) {
-      selectedVoice = voices.find((v) => v.lang.startsWith("en"));
-    }
+      window.speechSynthesis.speak(speech);
+    },
+    [isSupported, text, stop, voices]
+  );
 
-    if (selectedVoice) {
-      speech.voice = selectedVoice;
-    }
+  const speak = useCallback(() => speakWith(voiceName), [speakWith, voiceName]);
 
-    speech.onstart = () => setIsPlaying(true);
-    speech.onend = () => setIsPlaying(false);
-    speech.onerror = () => setIsPlaying(false);
-
-    window.speechSynthesis.speak(speech);
-  }, [isSupported, text, stop, voices]);
+  const selectVoice = useCallback(
+    (name: string) => {
+      setVoiceName(name);
+      speakWith(name);
+    },
+    [setVoiceName, speakWith]
+  );
 
   return {
     isSupported,
     isPlaying,
+    voices,
+    voiceName,
+    selectVoice,
     speak,
     stop,
   };
