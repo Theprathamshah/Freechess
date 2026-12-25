@@ -36,19 +36,28 @@ async function serialFetch(url: string, retries = 0): Promise<Response> {
   return res;
 }
 
-async function cachedFetch(url: string): Promise<any> {
+interface MonthlyGamesResponse {
+  games?: ChessComGame[];
+  message?: string;
+}
+
+async function cachedFetch(url: string): Promise<MonthlyGamesResponse> {
   const cacheKey = `${CACHE_VERSION}:${url}`;
   try {
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) return JSON.parse(cached);
-  } catch { /* sessionStorage not available */ }
+  } catch {
+    /* sessionStorage not available */
+  }
 
   const res = await serialFetch(url);
   const data = await res.json();
 
   try {
     sessionStorage.setItem(cacheKey, JSON.stringify(data));
-  } catch { /* storage full or unavailable */ }
+  } catch {
+    /* storage full or unavailable */
+  }
 
   return data;
 }

@@ -32,13 +32,23 @@ import {
 const GOLD = "#c9a227";
 
 const PIECE_CODES = [
-  "wP", "wB", "wN", "wR", "wQ", "wK",
-  "bP", "bB", "bN", "bR", "bQ", "bK",
+  "wP",
+  "wB",
+  "wN",
+  "wR",
+  "wQ",
+  "wK",
+  "bP",
+  "bB",
+  "bN",
+  "bR",
+  "bQ",
+  "bK",
 ] as const satisfies Piece[];
 
 export default function PuzzlesPage() {
   const [mounted, setMounted] = useState(false);
-  
+
   const {
     isReady,
     currentPuzzle,
@@ -57,7 +67,8 @@ export default function PuzzlesPage() {
   // Read global pieces / themes selections so puzzles feel integrated
   const pieceSet = useAtomValue(pieceSetAtom);
   const boardThemeName = useAtomValue(boardThemeAtom);
-  const boardTheme = BOARD_THEMES.find((t) => t.name === boardThemeName) || BOARD_THEMES[0];
+  const boardTheme =
+    BOARD_THEMES.find((t) => t.name === boardThemeName) || BOARD_THEMES[0];
 
   useEffect(() => {
     setMounted(true);
@@ -97,9 +108,12 @@ export default function PuzzlesPage() {
     [boardTheme]
   );
 
-  const onPieceDrop = useCallback((source: string, target: string, piece: string): boolean => {
-    return makeMove(source, target, piece[1]?.toLowerCase() ?? "q");
-  }, [makeMove]);
+  const onPieceDrop = useCallback(
+    (source: string, target: string, piece: string): boolean => {
+      return makeMove(source, target, piece[1]?.toLowerCase() ?? "q");
+    },
+    [makeMove]
+  );
 
   // Statistics Computations
   const stats = useMemo(() => {
@@ -137,7 +151,12 @@ export default function PuzzlesPage() {
 
   if (!mounted || !isReady) {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="80vh">
+      <Box
+        display="flex"
+        justifyContent="center"
+        alignItems="center"
+        minHeight="80vh"
+      >
         <CircularProgress color="primary" />
       </Box>
     );
@@ -155,9 +174,19 @@ export default function PuzzlesPage() {
 
       <PageTitle title="Tactical Puzzles Trainer" />
 
-      <Grid container spacing={4} sx={{ mt: 2, px: { xs: 1, md: 4 } }} justifyContent="center">
+      <Grid
+        container
+        spacing={4}
+        sx={{ mt: 2, px: { xs: 1, md: 4 } }}
+        justifyContent="center"
+      >
         {/* --- LEFT PANEL: Chessboard Area --- */}
-        <Grid size={{ xs: 12, lg: 6 }} display="flex" flexDirection="column" alignItems="center">
+        <Grid
+          size={{ xs: 12, lg: 6 }}
+          display="flex"
+          flexDirection="column"
+          alignItems="center"
+        >
           <Paper
             elevation={4}
             sx={{
@@ -171,13 +200,20 @@ export default function PuzzlesPage() {
             }}
           >
             {/* Header / Instructions */}
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+            <Box
+              display="flex"
+              justifyContent="space-between"
+              alignItems="center"
+              mb={2}
+            >
               <Box>
                 <Typography variant="h6" fontWeight={700}>
                   {currentPuzzle?.title || "Puzzle"}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {currentPuzzle ? `Difficulty: ${currentPuzzle.rating} Elo` : ""}
+                  {currentPuzzle
+                    ? `Difficulty: ${currentPuzzle.rating} Elo`
+                    : ""}
                 </Typography>
               </Box>
               <Chip
@@ -238,7 +274,8 @@ export default function PuzzlesPage() {
                 >
                   <Icon icon="mdi:chess-pawn" color={GOLD} height={20} />
                   <Typography variant="body2" fontWeight={500}>
-                    {orientation === "white" ? "White" : "Black"} to move. {currentPuzzle?.description}
+                    {orientation === "white" ? "White" : "Black"} to move.{" "}
+                    {currentPuzzle?.description}
                   </Typography>
                 </Paper>
               )}
@@ -256,7 +293,11 @@ export default function PuzzlesPage() {
                   }}
                 >
                   <CircularProgress size={16} color="success" />
-                  <Typography variant="body2" color="success.main" fontWeight={600}>
+                  <Typography
+                    variant="body2"
+                    color="success.main"
+                    fontWeight={600}
+                  >
                     Correct! Opponent is responding...
                   </Typography>
                 </Paper>
@@ -275,14 +316,26 @@ export default function PuzzlesPage() {
                   }}
                 >
                   <Box display="flex" alignItems="center" gap={1.5}>
-                    <Icon icon="mdi:check-decagram" color="#2e7d32" height={24} />
+                    <Icon
+                      icon="mdi:check-decagram"
+                      color="#2e7d32"
+                      height={24}
+                    />
                     <Box>
-                      <Typography variant="body2" color="success.main" fontWeight={700}>
+                      <Typography
+                        variant="body2"
+                        color="success.main"
+                        fontWeight={700}
+                      >
                         Puzzle Solved!
                       </Typography>
                       {ratingChange !== null && (
                         <Typography variant="caption" color="text.secondary">
-                          Rating: {userRating} ({ratingChange >= 0 ? `+${ratingChange}` : ratingChange})
+                          Rating: {userRating} (
+                          {ratingChange >= 0
+                            ? `+${ratingChange}`
+                            : ratingChange}
+                          )
                         </Typography>
                       )}
                     </Box>
@@ -344,7 +397,11 @@ export default function PuzzlesPage() {
                   <Box display="flex" alignItems="center" gap={1.5}>
                     <Icon icon="mdi:close-circle" color="#d32f2f" height={24} />
                     <Box>
-                      <Typography variant="body2" color="error.main" fontWeight={700}>
+                      <Typography
+                        variant="body2"
+                        color="error.main"
+                        fontWeight={700}
+                      >
                         That is incorrect!
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
@@ -373,7 +430,10 @@ export default function PuzzlesPage() {
                 fullWidth
                 onClick={resetPuzzle}
                 startIcon={<Icon icon="mdi:restore" />}
-                sx={{ textTransform: "none", borderColor: "rgba(255,255,255,0.12)" }}
+                sx={{
+                  textTransform: "none",
+                  borderColor: "rgba(255,255,255,0.12)",
+                }}
               >
                 Reset
               </Button>
@@ -383,7 +443,10 @@ export default function PuzzlesPage() {
                 fullWidth
                 onClick={showSolution}
                 startIcon={<Icon icon="mdi:eye-outline" />}
-                sx={{ textTransform: "none", borderColor: "rgba(255,255,255,0.12)" }}
+                sx={{
+                  textTransform: "none",
+                  borderColor: "rgba(255,255,255,0.12)",
+                }}
               >
                 Show Solution
               </Button>
@@ -393,7 +456,10 @@ export default function PuzzlesPage() {
                 fullWidth
                 onClick={skipPuzzle}
                 startIcon={<Icon icon="mdi:skip-next" />}
-                sx={{ textTransform: "none", borderColor: "rgba(255,255,255,0.12)" }}
+                sx={{
+                  textTransform: "none",
+                  borderColor: "rgba(255,255,255,0.12)",
+                }}
               >
                 Skip
               </Button>
@@ -402,7 +468,12 @@ export default function PuzzlesPage() {
         </Grid>
 
         {/* --- RIGHT PANEL: Dashboard & Progression --- */}
-        <Grid size={{ xs: 12, lg: 5 }} spacing={3} display="flex" flexDirection="column">
+        <Grid
+          size={{ xs: 12, lg: 5 }}
+          spacing={3}
+          display="flex"
+          flexDirection="column"
+        >
           {/* Card 1: Main Stats */}
           <Paper
             elevation={4}
@@ -413,9 +484,15 @@ export default function PuzzlesPage() {
               bgcolor: "background.paper",
             }}
           >
-          <Typography variant="subtitle2" color="text.secondary" fontWeight={600} gutterBottom sx={{ textTransform: "uppercase", letterSpacing: "0.08em" }}>
-            Your Performance
-          </Typography>
+            <Typography
+              variant="subtitle2"
+              color="text.secondary"
+              fontWeight={600}
+              gutterBottom
+              sx={{ textTransform: "uppercase", letterSpacing: "0.08em" }}
+            >
+              Your Performance
+            </Typography>
 
             <Grid container spacing={2} sx={{ mt: 1 }}>
               <Grid size={4} textAlign="center">
@@ -438,7 +515,9 @@ export default function PuzzlesPage() {
                 <Typography variant="h4" fontWeight={800}>
                   {history.length > 0
                     ? `${Math.round(
-                        (history.filter((h) => h.success).length / history.length) * 100
+                        (history.filter((h) => h.success).length /
+                          history.length) *
+                          100
                       )}%`
                     : "0%"}
                 </Typography>
@@ -462,12 +541,25 @@ export default function PuzzlesPage() {
               flexDirection: "column",
             }}
           >
-            <Typography variant="subtitle2" color="text.secondary" fontWeight={600} gutterBottom sx={{ textTransform: "uppercase", letterSpacing: "0.08em" }}>
+            <Typography
+              variant="subtitle2"
+              color="text.secondary"
+              fontWeight={600}
+              gutterBottom
+              sx={{ textTransform: "uppercase", letterSpacing: "0.08em" }}
+            >
               Rating Progression
             </Typography>
 
             {chartData.length === 0 ? (
-              <Box flexGrow={1} display="flex" flexDirection="column" justifyContent="center" alignItems="center" sx={{ py: 4, opacity: 0.3 }}>
+              <Box
+                flexGrow={1}
+                display="flex"
+                flexDirection="column"
+                justifyContent="center"
+                alignItems="center"
+                sx={{ py: 4, opacity: 0.3 }}
+              >
                 <Icon icon="mdi:chart-line" height={48} />
                 <Typography variant="body2" sx={{ mt: 1 }}>
                   Solve puzzles to plot your progression!
@@ -476,20 +568,45 @@ export default function PuzzlesPage() {
             ) : (
               <Box sx={{ width: "100%", height: 180, mt: 2 }}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+                  <LineChart
+                    data={chartData}
+                    margin={{ top: 5, right: 10, left: -25, bottom: 5 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke="rgba(255,255,255,0.05)"
+                    />
                     <XAxis dataKey="index" hide />
-                    <YAxis domain={["dataMin - 50", "dataMax + 50"]} stroke="rgba(255,255,255,0.3)" style={{ fontSize: "0.75rem" }} />
+                    <YAxis
+                      domain={["dataMin - 50", "dataMax + 50"]}
+                      stroke="rgba(255,255,255,0.3)"
+                      style={{ fontSize: "0.75rem" }}
+                    />
                     <ChartTooltip
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           const data = payload[0].payload;
                           return (
-                            <Paper sx={{ p: 1.5, border: `1px solid ${GOLD}`, borderRadius: 2, bgcolor: "#1e1e20" }}>
-                              <Typography variant="body2" fontWeight={700} color={GOLD}>
+                            <Paper
+                              sx={{
+                                p: 1.5,
+                                border: `1px solid ${GOLD}`,
+                                borderRadius: 2,
+                                bgcolor: "#1e1e20",
+                              }}
+                            >
+                              <Typography
+                                variant="body2"
+                                fontWeight={700}
+                                color={GOLD}
+                              >
                                 Rating: {data.rating}
                               </Typography>
-                              <Typography variant="caption" color="text.secondary">
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                              >
                                 Attempt {data.index} · {data.result}
                               </Typography>
                             </Paper>
@@ -522,7 +639,13 @@ export default function PuzzlesPage() {
               bgcolor: "background.paper",
             }}
           >
-            <Typography variant="subtitle2" color="text.secondary" fontWeight={600} gutterBottom sx={{ textTransform: "uppercase", letterSpacing: "0.08em" }}>
+            <Typography
+              variant="subtitle2"
+              color="text.secondary"
+              fontWeight={600}
+              gutterBottom
+              sx={{ textTransform: "uppercase", letterSpacing: "0.08em" }}
+            >
               Theme Strengths
             </Typography>
 
@@ -548,7 +671,10 @@ export default function PuzzlesPage() {
                     height: 8,
                     borderRadius: 4,
                     bgcolor: "rgba(255,255,255,0.05)",
-                    "& .MuiLinearProgress-bar": { borderRadius: 4, bgcolor: GOLD },
+                    "& .MuiLinearProgress-bar": {
+                      borderRadius: 4,
+                      bgcolor: GOLD,
+                    },
                   }}
                 />
               </Box>
@@ -574,7 +700,10 @@ export default function PuzzlesPage() {
                     height: 8,
                     borderRadius: 4,
                     bgcolor: "rgba(255,255,255,0.05)",
-                    "& .MuiLinearProgress-bar": { borderRadius: 4, bgcolor: GOLD },
+                    "& .MuiLinearProgress-bar": {
+                      borderRadius: 4,
+                      bgcolor: GOLD,
+                    },
                   }}
                 />
               </Box>
@@ -600,7 +729,10 @@ export default function PuzzlesPage() {
                     height: 8,
                     borderRadius: 4,
                     bgcolor: "rgba(255,255,255,0.05)",
-                    "& .MuiLinearProgress-bar": { borderRadius: 4, bgcolor: GOLD },
+                    "& .MuiLinearProgress-bar": {
+                      borderRadius: 4,
+                      bgcolor: GOLD,
+                    },
                   }}
                 />
               </Box>
@@ -614,7 +746,9 @@ export default function PuzzlesPage() {
 
 // Quick map for fast theme lookup from history records
 import { Puzzle as TypePuzzle, PUZZLES } from "../data/puzzles";
-const PUZZLES_MAP: Record<string, TypePuzzle> = PUZZLES.reduce<Record<string, TypePuzzle>>((acc, curr) => {
+const PUZZLES_MAP: Record<string, TypePuzzle> = PUZZLES.reduce<
+  Record<string, TypePuzzle>
+>((acc, curr) => {
   acc[curr.id] = curr;
   return acc;
 }, {});

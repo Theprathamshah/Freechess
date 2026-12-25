@@ -79,7 +79,11 @@ export default function LoadGame() {
         const shared = await parseShareHash(hash);
         // Another game may have been loaded in the meantime
         if (isCancelled || window.location.hash !== hash) return;
-        resetAndSetGamePgn(shared.pgn, shared.boardOrientation, shared.gameEval);
+        resetAndSetGamePgn(
+          shared.pgn,
+          shared.boardOrientation,
+          shared.gameEval
+        );
         if (shared.isEvalDamaged) setShareLinkIssue("damagedAnalysis");
       } catch (error) {
         console.warn("Failed to load share link", error);

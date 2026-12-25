@@ -46,10 +46,14 @@ export default function GameInProgress() {
         }}
       >
         {/* Pulsing dot */}
-        <Box sx={{ position: "relative", display: "flex", alignItems: "center" }}>
+        <Box
+          sx={{ position: "relative", display: "flex", alignItems: "center" }}
+        >
           <Box
             sx={{
-              width: 8, height: 8, borderRadius: "50%",
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
               bgcolor: "#4caf50",
               boxShadow: "0 0 0 0 rgba(76,175,80,0.6)",
               animation: "pulse 1.8s ease-in-out infinite",
@@ -75,7 +79,9 @@ export default function GameInProgress() {
       <LinearProgress
         variant="indeterminate"
         sx={{
-          mb: 2.5, height: 2, borderRadius: 1,
+          mb: 2.5,
+          height: 2,
+          borderRadius: 1,
           bgcolor: "rgba(201,162,39,0.08)",
           "& .MuiLinearProgress-bar": { bgcolor: GOLD },
         }}

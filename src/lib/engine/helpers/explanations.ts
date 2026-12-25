@@ -34,7 +34,7 @@ export const generateMoveExplanation = (
   let playedMove;
   try {
     playedMove = gameAfterPlayed.move(sanMoveParams);
-  } catch (e) {
+  } catch {
     return undefined;
   }
 
@@ -82,7 +82,7 @@ export const generateMoveExplanation = (
         }
       }
       gameAfterPlayed.undo();
-    } catch (e) {
+    } catch {
       gameAfterPlayed.undo();
     }
   }
@@ -107,8 +107,8 @@ export const generateMoveExplanation = (
         if (sans.length > 0) {
           engineLineStr = " after " + sans.join(" ");
         }
-      } catch (e) {
-      
+      } catch {
+        // The explanation is still useful without the engine line
       }
     }
 

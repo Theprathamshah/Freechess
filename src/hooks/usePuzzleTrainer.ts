@@ -3,7 +3,8 @@ import { Chess } from "chess.js";
 import { Puzzle, PUZZLES } from "../data/puzzles";
 import { useLocalStorage } from "./useLocalStorage";
 
-export type PuzzleStatus = "playing" | "correct_step" | "solved" | "revealed" | "failed";
+export type PuzzleStatus =
+  "playing" | "correct_step" | "solved" | "revealed" | "failed";
 
 export interface RatingHistoryEntry {
   puzzleId: string;
@@ -22,9 +23,18 @@ const DEFAULT_HISTORY: RatingHistoryEntry[] = [];
 export const usePuzzleTrainer = () => {
   // --- Local Storage state ---
   // "v2": progress saved before is invalid, as every attempt was marked failed
-  const [userRating, setUserRating] = useLocalStorage<number>("puzzle_user_rating_v2", 1200);
-  const [solvedPuzzles, setSolvedPuzzles] = useLocalStorage<string[]>("puzzle_solved_list_v2", DEFAULT_SOLVED);
-  const [history, setHistory] = useLocalStorage<RatingHistoryEntry[]>("puzzle_rating_history_v2", DEFAULT_HISTORY);
+  const [userRating, setUserRating] = useLocalStorage<number>(
+    "puzzle_user_rating_v2",
+    1200
+  );
+  const [solvedPuzzles, setSolvedPuzzles] = useLocalStorage<string[]>(
+    "puzzle_solved_list_v2",
+    DEFAULT_SOLVED
+  );
+  const [history, setHistory] = useLocalStorage<RatingHistoryEntry[]>(
+    "puzzle_rating_history_v2",
+    DEFAULT_HISTORY
+  );
 
   // --- Live hook state ---
   const [currentPuzzle, setCurrentPuzzle] = useState<Puzzle | null>(null);
@@ -82,7 +92,10 @@ export const usePuzzleTrainer = () => {
     const pool = unsolved.length > 0 ? unsolved : others;
 
     // Sort by rating closeness to user rating
-    pool.sort((a, b) => Math.abs(a.rating - currentRating) - Math.abs(b.rating - currentRating));
+    pool.sort(
+      (a, b) =>
+        Math.abs(a.rating - currentRating) - Math.abs(b.rating - currentRating)
+    );
 
     // Pick among the closest to User Rating to add variety
     const selectionRange = Math.min(pool.length, NB_CLOSEST_PUZZLES);
@@ -112,94 +125,129 @@ export const usePuzzleTrainer = () => {
 
   // Set initial puzzle once client is ready and local storage is resolved
   useEffect(() => {
-    if (isClientReady && userRating !== null && solvedPuzzles !== null && !currentPuzzle) {
+    if (
+      isClientReady &&
+      userRating !== null &&
+      solvedPuzzles !== null &&
+      !currentPuzzle
+    ) {
       selectNextPuzzle();
     }
-  }, [isClientReady, userRating, solvedPuzzles, currentPuzzle, selectNextPuzzle]);
+  }, [
+    isClientReady,
+    userRating,
+    solvedPuzzles,
+    currentPuzzle,
+    selectNextPuzzle,
+  ]);
 
   // Handle rating adjustment on success/fail
-  const adjustRating = useCallback((success: boolean, puzzle: Puzzle) => {
-    if (userRating === null || isScoredRef.current) return;
-    isScoredRef.current = true;
+  const adjustRating = useCallback(
+    (success: boolean, puzzle: Puzzle) => {
+      if (userRating === null || isScoredRef.current) return;
+      isScoredRef.current = true;
 
-    const currentRating = userRatingRef.current;
-    const K = 32;
-    const expected = 1 / (1 + Math.pow(10, (puzzle.rating - currentRating) / 400));
-    const actual = success ? 1 : 0;
-    const change = Math.round(K * (actual - expected));
+      const currentRating = userRatingRef.current;
+      const K = 32;
+      const expected =
+        1 / (1 + Math.pow(10, (puzzle.rating - currentRating) / 400));
+      const actual = success ? 1 : 0;
+      const change = Math.round(K * (actual - expected));
 
-    // Cap minimum change for reward / penalty
-    const finalChange = change === 0 ? (success ? 2 : -2) : change;
-    const newRating = Math.max(100, currentRating + finalChange);
+      // Cap minimum change for reward / penalty
+      const finalChange = change === 0 ? (success ? 2 : -2) : change;
+      const newRating = Math.max(100, currentRating + finalChange);
 
-    setUserRating(newRating);
-    setRatingChange(finalChange);
+      setUserRating(newRating);
+      setRatingChange(finalChange);
 
-    // Save history
-    const historyEntry: RatingHistoryEntry = {
-      puzzleId: puzzle.id,
-      rating: newRating,
-      date: new Date().toLocaleDateString(),
-      success,
-    };
-    if (history !== null) {
-      setHistory([...historyRef.current, historyEntry]);
-    } else {
-      setHistory([historyEntry]);
-    }
-
-    // Save to solved list on success
-    if (success && solvedPuzzles !== null) {
-      if (!solvedPuzzlesRef.current.includes(puzzle.id)) {
-        setSolvedPuzzles([...solvedPuzzlesRef.current, puzzle.id]);
+      // Save history
+      const historyEntry: RatingHistoryEntry = {
+        puzzleId: puzzle.id,
+        rating: newRating,
+        date: new Date().toLocaleDateString(),
+        success,
+      };
+      if (history !== null) {
+        setHistory([...historyRef.current, historyEntry]);
+      } else {
+        setHistory([historyEntry]);
       }
-    }
-  }, [userRating, history, solvedPuzzles, setHistory, setSolvedPuzzles, setUserRating]);
+
+      // Save to solved list on success
+      if (success && solvedPuzzles !== null) {
+        if (!solvedPuzzlesRef.current.includes(puzzle.id)) {
+          setSolvedPuzzles([...solvedPuzzlesRef.current, puzzle.id]);
+        }
+      }
+    },
+    [
+      userRating,
+      history,
+      solvedPuzzles,
+      setHistory,
+      setSolvedPuzzles,
+      setUserRating,
+    ]
+  );
 
   // Attempt a move
-  const makeMove = useCallback((from: string, to: string, promotion?: string): boolean => {
-    if (!chessGame || !currentPuzzle || status === "solved" || status === "revealed") return false;
+  const makeMove = useCallback(
+    (from: string, to: string, promotion?: string): boolean => {
+      if (
+        !chessGame ||
+        !currentPuzzle ||
+        status === "solved" ||
+        status === "revealed"
+      )
+        return false;
 
-    if (opponentTimerRef.current) return false;
+      if (opponentTimerRef.current) return false;
 
-    const gameCopy = new Chess(chessGame.fen());
-    let uciMove: string;
-    try {
-      // chess.js ignores the promotion piece when the move isn't a promotion
-      uciMove = gameCopy.move({ from, to, promotion: promotion?.toLowerCase() }).lan;
-    } catch {
-      return false; // Illegal moves are not wrong answers
-    }
+      const gameCopy = new Chess(chessGame.fen());
+      let uciMove: string;
+      try {
+        // chess.js ignores the promotion piece when the move isn't a promotion
+        uciMove = gameCopy.move({
+          from,
+          to,
+          promotion: promotion?.toLowerCase(),
+        }).lan;
+      } catch {
+        return false; // Illegal moves are not wrong answers
+      }
 
-    // Any checkmate is a valid answer, even if it isn't the expected one
-    const isCheckmate = gameCopy.isCheckmate();
-    if (uciMove !== currentPuzzle.moves[moveIndex] && !isCheckmate) {
-      setStatus("failed");
-      adjustRating(false, currentPuzzle);
-      return false;
-    }
+      // Any checkmate is a valid answer, even if it isn't the expected one
+      const isCheckmate = gameCopy.isCheckmate();
+      if (uciMove !== currentPuzzle.moves[moveIndex] && !isCheckmate) {
+        setStatus("failed");
+        adjustRating(false, currentPuzzle);
+        return false;
+      }
 
-    setChessGame(gameCopy);
+      setChessGame(gameCopy);
 
-    const nextIndex = moveIndex + 1;
-    if (isCheckmate || nextIndex >= currentPuzzle.moves.length) {
-      setStatus("solved");
-      adjustRating(true, currentPuzzle);
+      const nextIndex = moveIndex + 1;
+      if (isCheckmate || nextIndex >= currentPuzzle.moves.length) {
+        setStatus("solved");
+        adjustRating(true, currentPuzzle);
+        return true;
+      }
+
+      // Play opponent response automatically
+      setStatus("correct_step");
+      opponentTimerRef.current = setTimeout(() => {
+        opponentTimerRef.current = null;
+        const nextGame = new Chess(gameCopy.fen());
+        nextGame.move(currentPuzzle.moves[nextIndex]);
+        setChessGame(nextGame);
+        setMoveIndex(nextIndex + 1);
+        setStatus("playing");
+      }, OPPONENT_MOVE_DELAY_MS);
       return true;
-    }
-
-    // Play opponent response automatically
-    setStatus("correct_step");
-    opponentTimerRef.current = setTimeout(() => {
-      opponentTimerRef.current = null;
-      const nextGame = new Chess(gameCopy.fen());
-      nextGame.move(currentPuzzle.moves[nextIndex]);
-      setChessGame(nextGame);
-      setMoveIndex(nextIndex + 1);
-      setStatus("playing");
-    }, OPPONENT_MOVE_DELAY_MS);
-    return true;
-  }, [chessGame, currentPuzzle, moveIndex, status, adjustRating]);
+    },
+    [chessGame, currentPuzzle, moveIndex, status, adjustRating]
+  );
 
   const showSolution = useCallback(() => {
     if (!currentPuzzle) return;
@@ -216,7 +264,11 @@ export const usePuzzleTrainer = () => {
         gameCopy.move(currentPuzzle.moves[index]);
         index++;
       } catch (err) {
-        console.error("Failed to execute solution move step", currentPuzzle.moves[index], err);
+        console.error(
+          "Failed to execute solution move step",
+          currentPuzzle.moves[index],
+          err
+        );
         break;
       }
     }
@@ -232,7 +284,11 @@ export const usePuzzleTrainer = () => {
     try {
       game.move(currentPuzzle.moves[0]);
     } catch (err) {
-      console.error("Failed to execute setup move on reset", currentPuzzle.moves[0], err);
+      console.error(
+        "Failed to execute setup move on reset",
+        currentPuzzle.moves[0],
+        err
+      );
     }
     setChessGame(game);
     setMoveIndex(1);

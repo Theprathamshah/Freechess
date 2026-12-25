@@ -25,4 +25,7 @@ export const engineWorkersNbAtom = atomWithStorage(
 export const evaluationProgressAtom = atom(0);
 
 export const savedEvalsAtom = atom<SavedEvals>({});
-export const isExplanationMutedAtom = atomWithStorage("isExplanationMuted", false);
+export const isExplanationMutedAtom = atomWithStorage(
+  "isExplanationMuted",
+  false
+);

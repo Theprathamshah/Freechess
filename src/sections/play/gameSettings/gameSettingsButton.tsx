@@ -16,7 +16,12 @@ export default function GameSettingsButton() {
         variant="contained"
         fullWidth
         onClick={() => setOpenDialog(true)}
-        startIcon={<Icon icon={hasHistory ? "mdi:refresh" : "mdi:play-circle-outline"} height={20} />}
+        startIcon={
+          <Icon
+            icon={hasHistory ? "mdi:refresh" : "mdi:play-circle-outline"}
+            height={20}
+          />
+        }
         sx={{
           py: 1.3,
           fontSize: "0.95rem",

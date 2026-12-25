@@ -51,7 +51,10 @@ export default function Board({
   const boardRef = useRef<HTMLDivElement>(null);
   const game = useAtomValue(gameAtom);
   const { playMove } = useChessActions(gameAtom);
-  const clickedSquaresAtom = useMemo(() => atom<Record<string, string>>({}), []);
+  const clickedSquaresAtom = useMemo(
+    () => atom<Record<string, string>>({}),
+    []
+  );
   const setClickedSquares = useSetAtom(clickedSquaresAtom);
   const playableSquaresAtom = useMemo(() => atom<Square[]>([]), []);
   const setPlayableSquares = useSetAtom(playableSquaresAtom);
@@ -61,7 +64,8 @@ export default function Board({
   const [moveClickTo, setMoveClickTo] = useState<Square | null>(null);
   const pieceSet = useAtomValue(pieceSetAtom);
   const boardThemeName = useAtomValue(boardThemeAtom);
-  const boardTheme = BOARD_THEMES.find((t) => t.name === boardThemeName) || BOARD_THEMES[0];
+  const boardTheme =
+    BOARD_THEMES.find((t) => t.name === boardThemeName) || BOARD_THEMES[0];
   const [arrowColor, setArrowColor] = useState("#15781B");
 
   useEffect(() => {
@@ -298,10 +302,13 @@ export default function Board({
     [pieceSet]
   );
 
-  const customBoardStyle = useMemo(() => ({
-    borderRadius: "5px",
-    boxShadow: "0 2px 10px rgba(0, 0, 0, 0.5)",
-  }), []);
+  const customBoardStyle = useMemo(
+    () => ({
+      borderRadius: "5px",
+      boxShadow: "0 2px 10px rgba(0, 0, 0, 0.5)",
+    }),
+    []
+  );
 
   const customLightSquareStyle = useMemo(
     () => ({ backgroundColor: boardTheme.lightSquare }),

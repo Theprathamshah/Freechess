@@ -24,8 +24,7 @@ export class UciEngine {
   private isReady = false;
   private enginePath: string;
   private customEngineInit?:
-    | ((worker: EngineWorker) => Promise<void>)
-    | undefined = undefined;
+    ((worker: EngineWorker) => Promise<void>) | undefined = undefined;
   private multiPv = 3;
   private elo: number | undefined = undefined;
 
