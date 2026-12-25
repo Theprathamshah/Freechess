@@ -14,6 +14,7 @@ import { moveLineUciToSan } from "@/lib/chess";
 import { MoveClassification } from "@/types/enums";
 import Image from "next/image";
 import { useTTS } from "@/hooks/useTTS";
+import VoiceMenu from "./voiceMenu";
 import PrettyMoveSan from "@/components/prettyMoveSan";
 
 export default function MoveInfo() {
@@ -22,7 +23,15 @@ export default function MoveInfo() {
 
   const bestMove = position?.lastEval?.bestMove;
   const explanationText = position.eval?.explanation || "";
-  const { speak, stop, isPlaying, isSupported } = useTTS(explanationText);
+  const {
+    speak,
+    stop,
+    isPlaying,
+    isSupported,
+    voices,
+    voiceName,
+    selectVoice,
+  } = useTTS(explanationText);
 
   const [isMuted, setIsMuted] = useAtom(isExplanationMutedAtom);
   const lastPlayedMoveRef = useRef<typeof position.lastMove>(undefined);
@@ -188,6 +197,13 @@ export default function MoveInfo() {
           >
             {isPlaying ? "Stop" : "Play"}
           </Button>
+          {voices.length > 1 && (
+            <VoiceMenu
+              voices={voices}
+              voiceName={voiceName}
+              onSelect={selectVoice}
+            />
+          )}
         </Stack>
       )}
     </Stack>
