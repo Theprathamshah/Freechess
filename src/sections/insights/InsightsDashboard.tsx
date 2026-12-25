@@ -55,7 +55,8 @@ export function InsightsDashboard() {
   const [externalUsername, setExternalUsername] = useState("");
 
   const handleFetch = () => {
-    if (externalUsername.trim()) fetchExternalGames(externalUsername.trim(), platform);
+    if (externalUsername.trim())
+      fetchExternalGames(externalUsername.trim(), platform);
   };
 
   return (
@@ -68,14 +69,23 @@ export function InsightsDashboard() {
       {/* ─── Header ──────────────────────────────────────────────────────────── */}
       <Box
         sx={{
-          background: `linear-gradient(180deg, rgba(201,162,39,0.08) 0%, transparent 100%)`,
-          borderBottom: `1px solid rgba(201,162,39,0.15)`,
+          background:
+            "linear-gradient(180deg, rgba(201,162,39,0.08) 0%, transparent 100%)",
+          borderBottom: "1px solid rgba(201,162,39,0.15)",
           px: { xs: 2, md: 4 },
           py: 3,
         }}
       >
         <Box sx={{ maxWidth: 1280, mx: "auto" }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 3, flexWrap: "wrap" }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+              mb: 3,
+              flexWrap: "wrap",
+            }}
+          >
             {/* Icon badge */}
             <Box
               sx={{
@@ -84,7 +94,7 @@ export function InsightsDashboard() {
                 background: `linear-gradient(135deg, ${GOLD}, #e8b830)`,
                 display: "flex",
                 alignItems: "center",
-                boxShadow: `0 0 16px rgba(201,162,39,0.35)`,
+                boxShadow: "0 0 16px rgba(201,162,39,0.35)",
               }}
             >
               <Icon icon="mdi:chart-areaspline" height={28} color="#0d0d0f" />
@@ -95,7 +105,8 @@ export function InsightsDashboard() {
                 Chess Insights
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Your unified chess identity · Analyzed by Stockfish in your browser
+                Your unified chess identity · Analyzed by Stockfish in your
+                browser
               </Typography>
             </Box>
 
@@ -123,9 +134,11 @@ export function InsightsDashboard() {
                   onClick={startBatchAnalysis}
                   disabled={isAnalyzing || !isReady}
                   startIcon={
-                    isAnalyzing
-                      ? <CircularProgress size={14} color="inherit" />
-                      : <Icon icon="mdi:brain" height={16} />
+                    isAnalyzing ? (
+                      <CircularProgress size={14} color="inherit" />
+                    ) : (
+                      <Icon icon="mdi:brain" height={16} />
+                    )
                   }
                   sx={{ borderRadius: 6, px: 2 }}
                 >
@@ -143,7 +156,7 @@ export function InsightsDashboard() {
               p: 2,
               borderRadius: 3,
               background: "rgba(255,255,255,0.03)",
-              border: `1px solid rgba(201,162,39,0.15)`,
+              border: "1px solid rgba(201,162,39,0.15)",
             }}
           >
             <Grid container spacing={2} alignItems="center">
@@ -156,17 +169,30 @@ export function InsightsDashboard() {
                   value={username}
                   onChange={(e) => setStoredUsername(e.target.value)}
                   helperText="Used to assign White/Black stats"
-                  InputProps={{
-                    startAdornment: (
-                      <Icon icon="mdi:account-circle" height={20} style={{ marginRight: 8, opacity: 0.5 }} />
-                    ),
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <Icon
+                          icon="mdi:account-circle"
+                          height={20}
+                          style={{ marginRight: 8, opacity: 0.5 }}
+                        />
+                      ),
+                    },
                   }}
                 />
               </Grid>
 
               {/* Divider line */}
               <Grid size={{ xs: 12, sm: "auto" }}>
-                <Box sx={{ height: "100%", width: 1, bgcolor: "divider", mx: "auto" }} />
+                <Box
+                  sx={{
+                    height: "100%",
+                    width: 1,
+                    bgcolor: "divider",
+                    mx: "auto",
+                  }}
+                />
               </Grid>
 
               {/* Platform picker */}
@@ -207,9 +233,11 @@ export function InsightsDashboard() {
                   onClick={handleFetch}
                   disabled={isFetching || !externalUsername.trim()}
                   startIcon={
-                    isFetching
-                      ? <CircularProgress size={16} color="inherit" />
-                      : <Icon icon="mdi:download" height={18} />
+                    isFetching ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : (
+                      <Icon icon="mdi:download" height={18} />
+                    )
                   }
                   sx={{ borderRadius: 2, height: 40, whiteSpace: "nowrap" }}
                   fullWidth
@@ -228,25 +256,35 @@ export function InsightsDashboard() {
 
           {/* ─── Analysis Target Chips ─────────────────────────────────────────── */}
           <Box sx={{ mt: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
-            {(["combined", "local", "external"] as AnalysisTarget[]).map((t) => (
-              <Chip
-                key={t}
-                label={
-                  t === "combined" ? "Unified Identity" : t === "local" ? "Saved Games" : "Imported Games"
-                }
-                onClick={() => setAnalysisTarget(t)}
-                variant={analysisTarget === t ? "filled" : "outlined"}
-                color={analysisTarget === t ? "primary" : "default"}
-                icon={
-                  <Icon
-                    icon={
-                      t === "combined" ? "mdi:earth" : t === "local" ? "mdi:database" : "mdi:download"
-                    }
-                    height={14}
-                  />
-                }
-              />
-            ))}
+            {(["combined", "local", "external"] as AnalysisTarget[]).map(
+              (t) => (
+                <Chip
+                  key={t}
+                  label={
+                    t === "combined"
+                      ? "Unified Identity"
+                      : t === "local"
+                        ? "Saved Games"
+                        : "Imported Games"
+                  }
+                  onClick={() => setAnalysisTarget(t)}
+                  variant={analysisTarget === t ? "filled" : "outlined"}
+                  color={analysisTarget === t ? "primary" : "default"}
+                  icon={
+                    <Icon
+                      icon={
+                        t === "combined"
+                          ? "mdi:earth"
+                          : t === "local"
+                            ? "mdi:database"
+                            : "mdi:download"
+                      }
+                      height={14}
+                    />
+                  }
+                />
+              )
+            )}
           </Box>
         </Box>
       </Box>
@@ -284,7 +322,12 @@ export function InsightsDashboard() {
               mb: 3,
             }}
           >
-            <Icon icon="mdi:chart-areaspline" height={56} color={GOLD} opacity={0.4} />
+            <Icon
+              icon="mdi:chart-areaspline"
+              height={56}
+              color={GOLD}
+              opacity={0.4}
+            />
           </Box>
           <Typography variant="h5" sx={{ mt: 0, mb: 1, fontWeight: 700 }}>
             No Insights Yet
@@ -347,7 +390,10 @@ export function InsightsDashboard() {
               icon={<Icon icon="mdi:brain" height={18} />}
               iconPosition="start"
               sx={{
-                bgcolor: activeTab === "coach" ? "rgba(201,162,39,0.08)" : "transparent",
+                bgcolor:
+                  activeTab === "coach"
+                    ? "rgba(201,162,39,0.08)"
+                    : "transparent",
                 borderRadius: "8px 8px 0 0",
               }}
             />

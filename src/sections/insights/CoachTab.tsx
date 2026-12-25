@@ -37,6 +37,11 @@ interface Props {
   stats: InsightStats;
 }
 
+interface GeminiModel {
+  name: string;
+  supportedGenerationMethods: string[];
+}
+
 export function CoachTab({ stats }: Props) {
   const [apiKey, setApiKey] = useLocalStorage<string>(GEMINI_KEY_STORAGE, "");
   const [selectedModel, setSelectedModel] = useLocalStorage<string>(
@@ -60,13 +65,13 @@ export function CoachTab({ stats }: Props) {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1/models?key=${apiKey}`
         );
-        const data = await res.json();
+        const data: { models?: GeminiModel[] } = await res.json();
         if (data.models) {
           const names = data.models
-            .filter((m: any) =>
+            .filter((m) =>
               m.supportedGenerationMethods.includes("generateContent")
             )
-            .map((m: any) => m.name.replace("models/", ""));
+            .map((m) => m.name.replace("models/", ""));
           setAvailableModels(names.length > 0 ? names : DEFAULT_MODELS);
         }
       } catch (err) {
@@ -278,8 +283,8 @@ OUTPUT FORMAT:
             px: 6,
             py: 1.5,
             borderRadius: 8,
-            boxShadow: `0 8px 16px rgba(201,162,39,0.25)`,
-            "&:hover": { boxShadow: `0 12px 24px rgba(201,162,39,0.4)` },
+            boxShadow: "0 8px 16px rgba(201,162,39,0.25)",
+            "&:hover": { boxShadow: "0 12px 24px rgba(201,162,39,0.4)" },
           }}
         >
           {isGenerating ? "Analyzing..." : "Generate Coaching Report"}
@@ -355,7 +360,7 @@ OUTPUT FORMAT:
               "& strong": {
                 color: GOLD,
                 fontSize: "1.1rem",
-                borderBottom: `2px solid rgba(201,162,39,0.2)`,
+                borderBottom: "2px solid rgba(201,162,39,0.2)",
                 pb: 0.5,
                 mb: 1.5,
                 display: "inline-block",

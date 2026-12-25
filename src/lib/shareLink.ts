@@ -256,7 +256,9 @@ const getLegalMoves = (fen: string): string[] => {
 const parseClock = (comment = ""): number | undefined => {
   const match = comment.match(/\[%clk (\d+):(\d+):(\d+)(?:\.(\d))?\d*\]/);
   if (!match) return undefined;
-  const [hours, minutes, seconds, tenths] = match.slice(1).map((v) => +(v ?? 0));
+  const [hours, minutes, seconds, tenths] = match
+    .slice(1)
+    .map((v) => +(v ?? 0));
   return ((hours * 60 + minutes) * 60 + seconds) * 10 + tenths;
 };
 
@@ -352,7 +354,7 @@ const encodeEval = (
     if (bestMoveIndex < 0) return;
     if (!isMovePlayedNext) writer.write(bestMoveIndex, legalMoves.length);
 
-    const classification = getClassification({
+    const isExplained = hasExplainedLine({
       stored: STORED_CLASSIFICATIONS[stored],
       isOpening: getOpening(fens[index]).isExact,
       position,
@@ -360,7 +362,7 @@ const encodeEval = (
       playedMove: uciMoves[index - 1],
       index,
     });
-    if (!isBigMistake(classification, position, positions[index - 1])) return;
+    if (!isExplained) return;
 
     board.move(uciMoveParams(line.pv[0]));
     for (let i = 1; i < EXPLAINED_LINE_LENGTH; i++) {
@@ -407,7 +409,8 @@ const decodeEval = (game: Chess, section: string): GameEval => {
       const kind = reader.read(3);
       if (kind === 0) pv.push(uciMoves[index]);
       if (kind === 1) pv.push(legalMoves[reader.read(legalMoves.length)]);
-      if (kind === 0 && !uciMoves[index]) throw new Error("No move played next");
+      if (kind === 0 && !uciMoves[index])
+        throw new Error("No move played next");
     }
 
     const prevPosition = positions[index - 1];
@@ -425,16 +428,17 @@ const decodeEval = (game: Chess, section: string): GameEval => {
     };
 
     const opening = getOpening(fen);
-    const moveClassification = getClassification({
+    const params: ClassificationParams = {
       stored,
       isOpening: opening.isExact,
       position,
       prevPosition,
       playedMove,
       index,
-    });
+    };
+    const moveClassification = getClassification(params);
 
-    if (pv[0] && isBigMistake(moveClassification, position, prevPosition)) {
+    if (pv[0] && hasExplainedLine(params)) {
       board.move(uciMoveParams(pv[0]));
       for (let i = 1; i < EXPLAINED_LINE_LENGTH; i++) {
         const nextMoves = getLegalMoves(board.fen());
@@ -479,21 +483,26 @@ const decodeEval = (game: Chess, section: string): GameEval => {
   };
 };
 
-/** Same rules as getMovesClassification, for what can be known from the link */
-const getClassification = (params: {
+interface ClassificationParams {
   stored: MoveClassification | undefined;
   isOpening: boolean;
   position: PositionEval;
   prevPosition: PositionEval | undefined;
   playedMove: string;
   index: number;
-}): MoveClassification | undefined => {
+}
+
+/** Same rules as getMovesClassification, for what can be known from the link */
+const getClassification = (
+  params: ClassificationParams
+): MoveClassification | undefined => {
   const { stored, isOpening, position, prevPosition, playedMove, index } =
     params;
   if (!prevPosition) return undefined;
   if (isOpening) return MoveClassification.Opening;
   if (stored) return stored;
-  if (prevPosition.lines[0].pv[0] === playedMove) return MoveClassification.Best;
+  if (prevPosition.lines[0].pv[0] === playedMove)
+    return MoveClassification.Best;
   return getMoveBasicClassification(
     getPositionWinPercentage(prevPosition),
     getPositionWinPercentage(position),
@@ -501,14 +510,30 @@ const getClassification = (params: {
   );
 };
 
-const isBigMistake = (
-  classification: MoveClassification | undefined,
-  position: PositionEval,
-  prevPosition: PositionEval | undefined
-): boolean =>
-  classification === MoveClassification.Blunder ||
-  Math.abs((position.lines[0].cp ?? 0) - (prevPosition?.lines[0].cp ?? 0)) >
-    BIG_CP_SWING;
+/**
+ * Decides whether more of the engine line follows in the link, so it's part of
+ * the link format. It has its own copy of the rules on purpose: they must stay
+ * the same even if the way moves are classified changes.
+ */
+const hasExplainedLine = (params: ClassificationParams): boolean => {
+  const { stored, isOpening, position, prevPosition, playedMove, index } =
+    params;
+  const line = position.lines[0];
+  const prevLine = prevPosition?.lines[0];
+  if (Math.abs((line.cp ?? 0) - (prevLine?.cp ?? 0)) > BIG_CP_SWING)
+    return true;
+
+  if (!prevLine || isOpening || stored || prevLine.pv[0] === playedMove) {
+    return false;
+  }
+  const getWinPercentage = ({ cp, mate }: LineEval): number => {
+    if (cp === undefined) return (mate ?? 0) > 0 ? 100 : 0;
+    const cappedCp = Math.min(1000, Math.max(-1000, cp));
+    return 100 / (1 + Math.exp(-0.00368208 * cappedCp));
+  };
+  const winDiff = getWinPercentage(line) - getWinPercentage(prevLine);
+  return (index % 2 === 1 ? winDiff : -winDiff) < -20;
+};
 
 const createOpeningFinder = () => {
   let name: string | undefined;

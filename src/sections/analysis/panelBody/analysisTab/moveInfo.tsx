@@ -4,7 +4,11 @@ import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import StopIcon from "@mui/icons-material/Stop";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { useAtom, useAtomValue } from "jotai";
-import { boardAtom, currentPositionAtom, isExplanationMutedAtom } from "../../states";
+import {
+  boardAtom,
+  currentPositionAtom,
+  isExplanationMutedAtom,
+} from "../../states";
 import { useEffect, useMemo, useRef } from "react";
 import { moveLineUciToSan } from "@/lib/chess";
 import { MoveClassification } from "@/types/enums";
@@ -81,7 +85,13 @@ export default function MoveInfo() {
     moveClassification !== MoveClassification.Perfect;
 
   return (
-    <Stack direction="column" minHeight="60px" justifyContent="center" width="100%" alignItems="center">
+    <Stack
+      direction="column"
+      minHeight="60px"
+      justifyContent="center"
+      width="100%"
+      alignItems="center"
+    >
       <Stack
         direction="row"
         alignItems="center"
@@ -139,19 +149,25 @@ export default function MoveInfo() {
         )}
       </Stack>
 
-      <Typography 
-        fontSize="0.8rem" 
-        color="text.secondary" 
-        width="100%" 
-        textAlign="center" 
-        mt={0.5} 
+      <Typography
+        fontSize="0.8rem"
+        color="text.secondary"
+        width="100%"
+        textAlign="center"
+        mt={0.5}
         minHeight="1.2rem"
       >
         {explanationText}
       </Typography>
 
       {isSupported && explanationText && (
-        <Stack direction="row" spacing={1} mt={1} alignSelf="center" alignItems="center">
+        <Stack
+          direction="row"
+          spacing={1}
+          mt={1}
+          alignSelf="center"
+          alignItems="center"
+        >
           <Button
             size="small"
             onClick={() => setIsMuted((prev) => !prev)}

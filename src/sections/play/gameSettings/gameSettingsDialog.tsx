@@ -124,13 +124,19 @@ export default function GameSettingsDialog({ open, onClose }: Props) {
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth
-      PaperProps={{
-        sx: {
-          bgcolor: "background.paper",
-          backgroundImage: "none",
-          border: "1px solid rgba(201,162,39,0.2)",
-          boxShadow: "0 8px 40px rgba(0,0,0,0.6)",
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      maxWidth="md"
+      fullWidth
+      slotProps={{
+        paper: {
+          sx: {
+            bgcolor: "background.paper",
+            backgroundImage: "none",
+            border: "1px solid rgba(201,162,39,0.2)",
+            boxShadow: "0 8px 40px rgba(0,0,0,0.6)",
+          },
         },
       }}
     >
@@ -272,7 +278,8 @@ export default function GameSettingsDialog({ open, onClose }: Props) {
           variant="contained"
           onClick={handleGameStart}
           sx={{
-            borderRadius: 2, px: 3,
+            borderRadius: 2,
+            px: 3,
             boxShadow: "0 0 16px rgba(201,162,39,0.25)",
             "&:hover": { boxShadow: "0 0 24px rgba(201,162,39,0.4)" },
           }}

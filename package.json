@@ -7,7 +7,9 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "next lint && tsc --noEmit",
+    "lint": "eslint . --ext .ts,.tsx --max-warnings 0 && tsc --noEmit",
+    "format": "prettier --write \"{src,cdk,scripts}/**/*.{ts,tsx,mjs}\" \"*.{ts,mts}\"",
+    "test": "vitest run",
     "deploy": "npm run lint && npm run build && cdk deploy"
   },
   "dependencies": {
@@ -44,6 +46,8 @@
   },
   "devDependencies": {
     "@tanstack/eslint-plugin-query": "^5.74.7",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.10.2",
     "@types/react": "18.2.11",
     "@types/react-dom": "^18.3.5",
@@ -59,7 +63,10 @@
     "eslint-plugin-deprecation": "^3.0.0",
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-prettier": "^5.2.1",
-    "typescript": "^5.7.2"
+    "jsdom": "^26.1.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.12"
   },
   "resolutions": {
     "eslint": "^9.26.0"

@@ -69,7 +69,13 @@ export const getMovesClassification = (
         ...rawPosition,
         opening: currentOpening,
         moveClassification: MoveClassification.Splendid,
-        explanation: generateMoveExplanation(fens[index - 1], playedMove, MoveClassification.Splendid, prevPosition, rawPosition),
+        explanation: generateMoveExplanation(
+          fens[index - 1],
+          playedMove,
+          MoveClassification.Splendid,
+          prevPosition,
+          rawPosition
+        ),
       };
     }
 
@@ -91,7 +97,13 @@ export const getMovesClassification = (
         ...rawPosition,
         opening: currentOpening,
         moveClassification: MoveClassification.Perfect,
-        explanation: generateMoveExplanation(fens[index - 1], playedMove, MoveClassification.Perfect, prevPosition, rawPosition),
+        explanation: generateMoveExplanation(
+          fens[index - 1],
+          playedMove,
+          MoveClassification.Perfect,
+          prevPosition,
+          rawPosition
+        ),
       };
     }
 
@@ -100,7 +112,13 @@ export const getMovesClassification = (
         ...rawPosition,
         opening: currentOpening,
         moveClassification: MoveClassification.Best,
-        explanation: generateMoveExplanation(fens[index - 1], playedMove, MoveClassification.Best, prevPosition, rawPosition),
+        explanation: generateMoveExplanation(
+          fens[index - 1],
+          playedMove,
+          MoveClassification.Best,
+          prevPosition,
+          rawPosition
+        ),
       };
     }
 

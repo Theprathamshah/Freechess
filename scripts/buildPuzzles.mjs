@@ -60,7 +60,14 @@ for (const [id, fen, moves, rating, , , , themeList] of candidates) {
   const key = `${Math.floor(Number(rating) / BUCKET_SIZE)}-${theme}`;
   if ((counts[key] ?? 0) >= PER_BUCKET[theme]) continue;
 
-  const puzzle = { id, fen, moves, rating: Number(rating), theme, goal: getGoal(themes) };
+  const puzzle = {
+    id,
+    fen,
+    moves,
+    rating: Number(rating),
+    theme,
+    goal: getGoal(themes),
+  };
   if (!puzzle.goal || !isValid(puzzle)) continue;
 
   counts[key] = (counts[key] ?? 0) + 1;

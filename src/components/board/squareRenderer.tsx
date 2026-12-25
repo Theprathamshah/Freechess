@@ -32,7 +32,6 @@ export function getSquareRenderer({
       const clickedSquares = useAtomValue(clickedSquaresAtom);
       const playableSquares = useAtomValue(playableSquaresAtom);
 
-
       const fromSquare = position.lastMove?.from;
       const toSquare = position.lastMove?.to;
       const moveClassification = position?.eval?.moveClassification;

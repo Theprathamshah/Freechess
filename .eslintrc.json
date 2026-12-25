@@ -21,11 +21,12 @@
     "project": "./tsconfig.json",
     "sourceType": "module"
   },
-  "ignorePatterns": [".out/*"],
+  "ignorePatterns": ["node_modules", ".next", "out", "cdk.out", "public", "apps", "next-env.d.ts"],
   "plugins": ["@typescript-eslint", "import", "prettier", "@tanstack/query"],
   "rules": {
     "quotes": ["error", "double", { "avoidEscape": true }],
     "prettier/prettier": ["error", {"endOfLine": "auto"}],
+    "import/namespace": "off",
     "require-jsdoc": "off",
     "@typescript-eslint/no-unused-vars": "error",
     "react/no-unescaped-entities": 0,

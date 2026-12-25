@@ -84,6 +84,18 @@ Run it with :
 npm run lint
 ```
 
+To run the tests :
+
+```bash
+npm test
+```
+
+To format the code :
+
+```bash
+npm run format
+```
+
 or with docker :
 
 ```bash

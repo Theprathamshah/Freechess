@@ -91,7 +91,12 @@ export interface InsightStats {
   avgAccuracy: number;
   asWhite: ColorStats;
   asBlack: ColorStats;
-  accuracyOverTime: { date: string; white: number; black: number; gameIndex: number }[];
+  accuracyOverTime: {
+    date: string;
+    white: number;
+    black: number;
+    gameIndex: number;
+  }[];
 
   // Move quality (combined)
   moveQuality: MoveQualityStat[];
@@ -112,25 +117,63 @@ export interface InsightStats {
   // Calendar
   hourStats: HourStat[];
   dayOfWeekStats: DayOfWeekStat[];
-
 }
 
 // ─── Move Quality Palette ─────────────────────────────────────────────────────
 
-const MOVE_QUALITY_META: Record<string, { label: string; color: string; order: number }> = {
-  [MoveClassification.Splendid]: { label: "Splendid ✨", color: "#FFD700", order: 1 },
-  [MoveClassification.Perfect]: { label: "Perfect 💎", color: "#00E5FF", order: 2 },
+const MOVE_QUALITY_META: Record<
+  string,
+  { label: string; color: string; order: number }
+> = {
+  [MoveClassification.Splendid]: {
+    label: "Splendid ✨",
+    color: "#FFD700",
+    order: 1,
+  },
+  [MoveClassification.Perfect]: {
+    label: "Perfect 💎",
+    color: "#00E5FF",
+    order: 2,
+  },
   [MoveClassification.Best]: { label: "Best ✅", color: "#4CAF50", order: 3 },
-  [MoveClassification.Excellent]: { label: "Excellent 🟢", color: "#81C784", order: 4 },
+  [MoveClassification.Excellent]: {
+    label: "Excellent 🟢",
+    color: "#81C784",
+    order: 4,
+  },
   [MoveClassification.Okay]: { label: "Okay 🟡", color: "#FFC107", order: 5 },
-  [MoveClassification.Inaccuracy]: { label: "Inaccuracy ⚠️", color: "#FF9800", order: 6 },
-  [MoveClassification.Mistake]: { label: "Mistake ❌", color: "#F44336", order: 7 },
-  [MoveClassification.Blunder]: { label: "Blunder 💀", color: "#B71C1C", order: 8 },
+  [MoveClassification.Inaccuracy]: {
+    label: "Inaccuracy ⚠️",
+    color: "#FF9800",
+    order: 6,
+  },
+  [MoveClassification.Mistake]: {
+    label: "Mistake ❌",
+    color: "#F44336",
+    order: 7,
+  },
+  [MoveClassification.Blunder]: {
+    label: "Blunder 💀",
+    color: "#B71C1C",
+    order: 8,
+  },
   [MoveClassification.Forced]: { label: "Forced", color: "#90A4AE", order: 9 },
-  [MoveClassification.Opening]: { label: "Opening 📖", color: "#7E57C2", order: 10 },
+  [MoveClassification.Opening]: {
+    label: "Opening 📖",
+    color: "#7E57C2",
+    order: 10,
+  },
 };
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 
 // Maps each move classification to an approximate accuracy score (0-100)
 // This mirrors chess.com's approach: derive phase accuracy from move quality
@@ -140,7 +183,7 @@ const CLASSIFICATION_ACCURACY: Partial<Record<MoveClassification, number>> = {
   [MoveClassification.Best]: 95,
   [MoveClassification.Excellent]: 88,
   [MoveClassification.Okay]: 72,
-  [MoveClassification.Forced]: 90,  // only move available
+  [MoveClassification.Forced]: 90, // only move available
   [MoveClassification.Opening]: 100, // book move
   [MoveClassification.Inaccuracy]: 48,
   [MoveClassification.Mistake]: 22,
@@ -152,7 +195,10 @@ const DAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /** Determine if the result is a win for the side that played as `color`. */
-function isWinForColor(result: string | undefined, color: "white" | "black"): boolean {
+function isWinForColor(
+  result: string | undefined,
+  color: "white" | "black"
+): boolean {
   if (result === "1-0") return color === "white";
   if (result === "0-1") return color === "black";
   return false;
@@ -197,7 +243,9 @@ function didCastle(pgn: string, color: "white" | "black"): boolean {
     // Castling moves in SAN are "O-O" or "O-O-O"
     // White moves are at even indices (0,2,4…), black at odd (1,3,5…)
     const offset = color === "white" ? 0 : 1;
-    return hist.some((move, i) => i % 2 === offset && (move === "O-O" || move === "O-O-O"));
+    return hist.some(
+      (move, i) => i % 2 === offset && (move === "O-O" || move === "O-O-O")
+    );
   } catch {
     return false;
   }
@@ -237,7 +285,8 @@ export const useChessInsights = (username: string) => {
   const { games, setGameEval, isReady: isDbReady } = useGameDatabase(true);
   // Imported games only live in memory: they are lost on page reload
   const [importedGames, setImportedGames] = useState<ImportedGame[]>([]);
-  const [analysisTarget, setAnalysisTarget] = useState<AnalysisTarget>("combined");
+  const [analysisTarget, setAnalysisTarget] =
+    useState<AnalysisTarget>("combined");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -256,33 +305,38 @@ export const useChessInsights = (username: string) => {
 
   // ── Fetch external games ──────────────────────────────────────────────────
 
-  const fetchExternalGames = useCallback(async (
-    externalUsername: string,
-    platform: "lichess" | "chess.com"
-  ) => {
-    setIsFetching(true);
-    setFetchError(null);
-    try {
-      const fetched =
-        platform === "lichess"
-          ? await getLichessUserRecentGames(externalUsername)
-          : await getChessComUserRecentGames(externalUsername);
+  const fetchExternalGames = useCallback(
+    async (externalUsername: string, platform: "lichess" | "chess.com") => {
+      setIsFetching(true);
+      setFetchError(null);
+      try {
+        const fetched =
+          platform === "lichess"
+            ? await getLichessUserRecentGames(externalUsername)
+            : await getChessComUserRecentGames(externalUsername);
 
-      setImportedGames((prev) => {
-        const fetchedIds = new Set(fetched.map((game) => game.id));
-        const prevEvals = new Map(prev.map((game) => [game.id, game.eval]));
-        return [
-          ...fetched.map((game) => ({ ...game, eval: prevEvals.get(game.id) })),
-          ...prev.filter((game) => !fetchedIds.has(game.id)),
-        ];
-      });
-      setAnalysisTarget("external");
-    } catch (err) {
-      setFetchError(err instanceof Error ? err.message : "Failed to fetch games");
-    } finally {
-      setIsFetching(false);
-    }
-  }, []);
+        setImportedGames((prev) => {
+          const fetchedIds = new Set(fetched.map((game) => game.id));
+          const prevEvals = new Map(prev.map((game) => [game.id, game.eval]));
+          return [
+            ...fetched.map((game) => ({
+              ...game,
+              eval: prevEvals.get(game.id),
+            })),
+            ...prev.filter((game) => !fetchedIds.has(game.id)),
+          ];
+        });
+        setAnalysisTarget("external");
+      } catch (err) {
+        setFetchError(
+          err instanceof Error ? err.message : "Failed to fetch games"
+        );
+      } finally {
+        setIsFetching(false);
+      }
+    },
+    []
+  );
 
   // ── Combine relevant games ────────────────────────────────────────────────
 
@@ -292,11 +346,15 @@ export const useChessInsights = (username: string) => {
     return [...games, ...importedGames];
   }, [games, importedGames, analysisTarget]);
 
-  const analyzedGames = useMemo(() =>
-    allRelevantGames.filter(g => !!g.eval), [allRelevantGames]);
+  const analyzedGames = useMemo(
+    () => allRelevantGames.filter((g) => !!g.eval),
+    [allRelevantGames]
+  );
 
-  const unanalyzedGames = useMemo(() =>
-    allRelevantGames.filter(g => !g.eval), [allRelevantGames]);
+  const unanalyzedGames = useMemo(
+    () => allRelevantGames.filter((g) => !g.eval),
+    [allRelevantGames]
+  );
 
   // ── Stats Engine ─────────────────────────────────────────────────────────
 
@@ -304,19 +362,34 @@ export const useChessInsights = (username: string) => {
     // Show stats as soon as we have ANY games (even without engine analysis)
     if (allRelevantGames.length === 0) return null;
 
-
     // ── Color stats builder ───────────────────────────────────────────────
-    function buildColorStats(colorGames: ExtendedGame[], color: "white" | "black"): ColorStats {
-      const analysedColor = colorGames.filter(g => !!g.eval);
-      const wins = colorGames.filter(g => isWinForColor(g.result, color)).length;
-      const draws = colorGames.filter(g => isDrawForResult(g.result)).length;
+    function buildColorStats(
+      colorGames: ExtendedGame[],
+      color: "white" | "black"
+    ): ColorStats {
+      const analysedColor = colorGames.filter((g) => !!g.eval);
+      const wins = colorGames.filter((g) =>
+        isWinForColor(g.result, color)
+      ).length;
+      const draws = colorGames.filter((g) => isDrawForResult(g.result)).length;
       const losses = colorGames.length - wins - draws;
-      const avgAcc = analysedColor.length === 0 ? 0 :
-        analysedColor.reduce((s, g) => s + (color === "white" ? (g.eval?.accuracy?.white ?? 0) : (g.eval?.accuracy?.black ?? 0)), 0) / analysedColor.length;
+      const avgAcc =
+        analysedColor.length === 0
+          ? 0
+          : analysedColor.reduce(
+              (s, g) =>
+                s +
+                (color === "white"
+                  ? (g.eval?.accuracy?.white ?? 0)
+                  : (g.eval?.accuracy?.black ?? 0)),
+              0
+            ) / analysedColor.length;
 
       return {
         games: colorGames.length,
-        wins, draws, losses,
+        wins,
+        draws,
+        losses,
         winRate: colorGames.length ? (wins / colorGames.length) * 100 : 0,
         drawRate: colorGames.length ? (draws / colorGames.length) * 100 : 0,
         lossRate: colorGames.length ? (losses / colorGames.length) * 100 : 0,
@@ -324,13 +397,12 @@ export const useChessInsights = (username: string) => {
       };
     }
 
-
     const asWhite = buildColorStats(
-      allRelevantGames.filter(g => detectUserColor(g, username) !== "black"),
+      allRelevantGames.filter((g) => detectUserColor(g, username) !== "black"),
       "white"
     );
     const asBlack = buildColorStats(
-      allRelevantGames.filter(g => detectUserColor(g, username) === "black"),
+      allRelevantGames.filter((g) => detectUserColor(g, username) === "black"),
       "black"
     );
 
@@ -346,10 +418,11 @@ export const useChessInsights = (username: string) => {
     const mqCounts: Record<string, number> = {};
     let totalCountedMoves = 0;
 
-    analyzedGames.forEach(g => {
-      g.eval?.positions.forEach(pos => {
+    analyzedGames.forEach((g) => {
+      g.eval?.positions.forEach((pos) => {
         if (pos.moveClassification) {
-          mqCounts[pos.moveClassification] = (mqCounts[pos.moveClassification] ?? 0) + 1;
+          mqCounts[pos.moveClassification] =
+            (mqCounts[pos.moveClassification] ?? 0) + 1;
           totalCountedMoves++;
         }
       });
@@ -360,12 +433,14 @@ export const useChessInsights = (username: string) => {
         label: meta.label,
         classification: cls as MoveClassification,
         count: mqCounts[cls] ?? 0,
-        percentage: totalCountedMoves ? ((mqCounts[cls] ?? 0) / totalCountedMoves) * 100 : 0,
+        percentage: totalCountedMoves
+          ? ((mqCounts[cls] ?? 0) / totalCountedMoves) * 100
+          : 0,
         color: meta.color,
         order: meta.order,
       }))
-      .filter(m => m.count > 0)
-      .sort((a, b) => (a as any).order - (b as any).order);
+      .filter((m) => m.count > 0)
+      .sort((a, b) => a.order - b.order);
 
     const getOpeningFromPgn = (pgn: string): string | null => {
       const openingMatch = pgn.match(/\[Opening "(.+?)"\]/);
@@ -379,27 +454,40 @@ export const useChessInsights = (username: string) => {
     };
 
     const openingMap = (color: "white" | "black") => {
-      const map: Record<string, { wins: number; draws: number; losses: number; acc: number; count: number }> = {};
+      const map: Record<
+        string,
+        {
+          wins: number;
+          draws: number;
+          losses: number;
+          acc: number;
+          count: number;
+        }
+      > = {};
       // Use ALL games for openings (not just analyzed ones) — PGN headers always available
-      const colorGames = allRelevantGames.filter(g => {
+      const colorGames = allRelevantGames.filter((g) => {
         const c = detectUserColor(g, username);
-        return color === "white" ? (c === "white" || c === null) : c === "black";
+        return color === "white" ? c === "white" || c === null : c === "black";
       });
 
-      colorGames.forEach(g => {
+      colorGames.forEach((g) => {
         // Prefer engine-detected opening, fall back to PGN header
         const opening =
-          g.eval?.positions.find(p => p.opening)?.opening ??
+          g.eval?.positions.find((p) => p.opening)?.opening ??
           getOpeningFromPgn(g.pgn);
         if (!opening) return;
-        if (!map[opening]) map[opening] = { wins: 0, draws: 0, losses: 0, acc: 0, count: 0 };
+        if (!map[opening])
+          map[opening] = { wins: 0, draws: 0, losses: 0, acc: 0, count: 0 };
         const won = isWinForColor(g.result, color);
         const drawn = isDrawForResult(g.result);
         if (won) map[opening].wins++;
         else if (drawn) map[opening].draws++;
         else map[opening].losses++;
         if (g.eval) {
-          map[opening].acc += (color === "white" ? g.eval.accuracy?.white : g.eval.accuracy?.black) ?? 0;
+          map[opening].acc +=
+            (color === "white"
+              ? g.eval.accuracy?.white
+              : g.eval.accuracy?.black) ?? 0;
           map[opening].count++;
         } else {
           map[opening].count++;
@@ -429,10 +517,14 @@ export const useChessInsights = (username: string) => {
     // Opening    = moves 1–10   (half-move indices 1–20)
     // Middlegame = moves 11–30  (half-move indices 21–60)
     // Endgame    = moves 31+    (half-move indices 61+)
-    let openingAcc = 0, midAcc = 0, endAcc = 0;
-    let openingN = 0, midN = 0, endN = 0;
+    let openingAcc = 0,
+      midAcc = 0,
+      endAcc = 0;
+    let openingN = 0,
+      midN = 0,
+      endN = 0;
 
-    analyzedGames.forEach(g => {
+    analyzedGames.forEach((g) => {
       const color = detectUserColor(g, username);
       g.eval?.positions.forEach((pos, i) => {
         if (i === 0 || !pos.moveClassification) return;
@@ -441,11 +533,21 @@ export const useChessInsights = (username: string) => {
           const isMyMove = color === "white" ? isWhiteMove : !isWhiteMove;
           if (!isMyMove) return;
         }
-        const acc = CLASSIFICATION_ACCURACY[pos.moveClassification as MoveClassification] ?? 50;
+        const acc =
+          CLASSIFICATION_ACCURACY[
+            pos.moveClassification as MoveClassification
+          ] ?? 50;
         const moveNumber = Math.ceil(i / 2);
-        if (moveNumber <= 10) { openingAcc += acc; openingN++; }
-        else if (moveNumber <= 30) { midAcc += acc; midN++; }
-        else { endAcc += acc; endN++; }
+        if (moveNumber <= 10) {
+          openingAcc += acc;
+          openingN++;
+        } else if (moveNumber <= 30) {
+          midAcc += acc;
+          midN++;
+        } else {
+          endAcc += acc;
+          endN++;
+        }
       });
     });
 
@@ -457,7 +559,7 @@ export const useChessInsights = (username: string) => {
 
     // ── Terminations ──────────────────────────────────────────────────────
     const termMap: Record<string, number> = {};
-    allRelevantGames.forEach(g => {
+    allRelevantGames.forEach((g) => {
       const t = detectTermination(g);
       termMap[t] = (termMap[t] ?? 0) + 1;
     });
@@ -469,12 +571,17 @@ export const useChessInsights = (username: string) => {
     const castled: { won: number; total: number } = { won: 0, total: 0 };
     const notCastled: { won: number; total: number } = { won: 0, total: 0 };
 
-    allRelevantGames.forEach(g => {
+    allRelevantGames.forEach((g) => {
       const color = detectUserColor(g, username) ?? "white";
       const castledGame = didCastle(g.pgn, color);
       const won = isWinForColor(g.result, color);
-      if (castledGame) { castled.total++; if (won) castled.won++; }
-      else { notCastled.total++; if (won) notCastled.won++; }
+      if (castledGame) {
+        castled.total++;
+        if (won) castled.won++;
+      } else {
+        notCastled.total++;
+        if (won) notCastled.won++;
+      }
     });
 
     const castlingStats: CastlingStat[] = [
@@ -488,22 +595,29 @@ export const useChessInsights = (username: string) => {
         scenario: "Didn't Castle",
         games: notCastled.total,
         wins: notCastled.won,
-        winRate: notCastled.total ? (notCastled.won / notCastled.total) * 100 : 0,
+        winRate: notCastled.total
+          ? (notCastled.won / notCastled.total) * 100
+          : 0,
       },
     ];
 
     // ── Hour of day ───────────────────────────────────────────────────────
-    const hourData: Record<number, { wins: number; total: number; acc: number; accN: number }> = {};
+    const hourData: Record<
+      number,
+      { wins: number; total: number; acc: number; accN: number }
+    > = {};
 
-    allRelevantGames.forEach(g => {
+    allRelevantGames.forEach((g) => {
       const hour = extractHour(g);
       if (hour === null) return;
-      if (!hourData[hour]) hourData[hour] = { wins: 0, total: 0, acc: 0, accN: 0 };
+      if (!hourData[hour])
+        hourData[hour] = { wins: 0, total: 0, acc: 0, accN: 0 };
       hourData[hour].total++;
       const color = detectUserColor(g, username) ?? "white";
       if (isWinForColor(g.result, color)) hourData[hour].wins++;
       if (g.eval) {
-        hourData[hour].acc += (color === "black" ? g.eval.accuracy.black : g.eval.accuracy.white);
+        hourData[hour].acc +=
+          color === "black" ? g.eval.accuracy.black : g.eval.accuracy.white;
         hourData[hour].accN++;
       }
     });
@@ -522,9 +636,12 @@ export const useChessInsights = (username: string) => {
     });
 
     // ── Day of week ───────────────────────────────────────────────────────
-    const dayData: Record<number, { wins: number; total: number; acc: number; accN: number }> = {};
+    const dayData: Record<
+      number,
+      { wins: number; total: number; acc: number; accN: number }
+    > = {};
 
-    allRelevantGames.forEach(g => {
+    allRelevantGames.forEach((g) => {
       const day = extractDayOfWeek(g);
       if (day === null) return;
       if (!dayData[day]) dayData[day] = { wins: 0, total: 0, acc: 0, accN: 0 };
@@ -532,28 +649,39 @@ export const useChessInsights = (username: string) => {
       const color = detectUserColor(g, username) ?? "white";
       if (isWinForColor(g.result, color)) dayData[day].wins++;
       if (g.eval) {
-        dayData[day].acc += (color === "black" ? g.eval.accuracy.black : g.eval.accuracy.white);
+        dayData[day].acc +=
+          color === "black" ? g.eval.accuracy.black : g.eval.accuracy.white;
         dayData[day].accN++;
       }
     });
 
-    const dayOfWeekStats: DayOfWeekStat[] = Array.from({ length: 7 }, (_, d) => {
-      const data = dayData[d] ?? { wins: 0, total: 0, acc: 0, accN: 0 };
-      return {
-        day: DAYS[d],
-        short: DAYS_SHORT[d],
-        games: data.total,
-        winRate: data.total ? (data.wins / data.total) * 100 : 0,
-        accuracy: data.accN ? data.acc / data.accN : 0,
-      };
-    });
+    const dayOfWeekStats: DayOfWeekStat[] = Array.from(
+      { length: 7 },
+      (_, d) => {
+        const data = dayData[d] ?? { wins: 0, total: 0, acc: 0, accN: 0 };
+        return {
+          day: DAYS[d],
+          short: DAYS_SHORT[d],
+          games: data.total,
+          winRate: data.total ? (data.wins / data.total) * 100 : 0,
+          accuracy: data.accN ? data.acc / data.accN : 0,
+        };
+      }
+    );
 
     // ── Combine ───────────────────────────────────────────────────────────
-    const totalAccuracy = analyzedGames.length === 0 ? 0 :
-      analyzedGames.reduce((s, g) => {
-        const color = detectUserColor(g, username);
-        return s + (color === "black" ? (g.eval?.accuracy?.black ?? 0) : (g.eval?.accuracy?.white ?? 0));
-      }, 0) / analyzedGames.length;
+    const totalAccuracy =
+      analyzedGames.length === 0
+        ? 0
+        : analyzedGames.reduce((s, g) => {
+            const color = detectUserColor(g, username);
+            return (
+              s +
+              (color === "black"
+                ? (g.eval?.accuracy?.black ?? 0)
+                : (g.eval?.accuracy?.white ?? 0))
+            );
+          }, 0) / analyzedGames.length;
 
     return {
       totalGames: allRelevantGames.length,

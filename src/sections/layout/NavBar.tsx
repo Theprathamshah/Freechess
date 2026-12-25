@@ -30,7 +30,11 @@ const StyledIconButtonLink = styled("a")({
 
 const NAV_LINKS = [
   { label: "Analysis", href: "/", icon: "streamline:magnifying-glass-solid" },
-  { label: "Insights", href: "/insights", icon: "streamline:graph-bar-increase-solid" },
+  {
+    label: "Insights",
+    href: "/insights",
+    icon: "streamline:graph-bar-increase-solid",
+  },
   { label: "Play", href: "/play", icon: "streamline:chess-pawn" },
   { label: "Puzzles", href: "/puzzles", icon: "mdi:puzzle" },
   { label: "Database", href: "/database", icon: "streamline:database" },
@@ -54,7 +58,12 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
             edge="start"
             color="inherit"
             aria-label="menu"
-            sx={{ mr: "min(0.5vw, 0.6rem)", padding: 1, my: 1, display: { sm: "none" } }}
+            sx={{
+              mr: "min(0.5vw, 0.6rem)",
+              padding: 1,
+              my: 1,
+              display: { sm: "none" },
+            }}
             onClick={() => setDrawerOpen((val) => !val)}
           >
             <Icon icon="mdi:menu" />
@@ -67,7 +76,9 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
               alignItems: "center",
               gap: 1,
               mr: 3,
-              "&:hover img": { filter: "drop-shadow(0 0 6px rgba(201,162,39,0.6))" },
+              "&:hover img": {
+                filter: "drop-shadow(0 0 6px rgba(201,162,39,0.6))",
+              },
             }}
           >
             <Image
@@ -115,7 +126,10 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
                       borderRadius: 2,
                       position: "relative",
                       transition: "color 0.2s",
-                      "&:hover": { color: "primary.main", bgcolor: "rgba(201,162,39,0.08)" },
+                      "&:hover": {
+                        color: "primary.main",
+                        bgcolor: "rgba(201,162,39,0.08)",
+                      },
                       ...(isActive && {
                         "&::after": {
                           content: '""',
@@ -138,13 +152,20 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
           </Stack>
 
           {/* Right-side icons */}
-          <Box sx={{ ml: "auto", display: "flex", alignItems: "center", gap: 0.5 }}>
+          <Box
+            sx={{ ml: "auto", display: "flex", alignItems: "center", gap: 0.5 }}
+          >
             <StyledIconButtonLink
               href="https://discord.gg/Yr99abAcUr"
               target="_blank"
               rel="noopener noreferrer"
             >
-              <IconButton color="inherit" component="span" size="small" sx={{ opacity: 0.7, "&:hover": { opacity: 1 } }}>
+              <IconButton
+                color="inherit"
+                component="span"
+                size="small"
+                sx={{ opacity: 0.7, "&:hover": { opacity: 1 } }}
+              >
                 <Icon icon="ri:discord-fill" />
               </IconButton>
             </StyledIconButtonLink>
@@ -154,7 +175,12 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <IconButton color="inherit" component="span" size="small" sx={{ opacity: 0.7, "&:hover": { opacity: 1 } }}>
+              <IconButton
+                color="inherit"
+                component="span"
+                size="small"
+                sx={{ opacity: 0.7, "&:hover": { opacity: 1 } }}
+              >
                 <Icon icon="mdi:github" />
               </IconButton>
             </StyledIconButtonLink>

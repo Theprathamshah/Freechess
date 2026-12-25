@@ -167,9 +167,7 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
             size={{ xs: 12, sm: 8, md: 9 }}
           >
             <FormControl variant="outlined">
-              <InputLabel id="board-theme-select-label">
-                Board Theme
-              </InputLabel>
+              <InputLabel id="board-theme-select-label">Board Theme</InputLabel>
               <Select
                 labelId="board-theme-select-label"
                 id="board-theme-select"
@@ -185,9 +183,7 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
               >
                 {BOARD_THEMES.map((theme) => (
                   <MenuItem key={theme.name} value={theme.name}>
-                    <Box
-                      sx={{ display: "flex", alignItems: "center", gap: 1 }}
-                    >
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                       <Box
                         sx={{
                           display: "flex",

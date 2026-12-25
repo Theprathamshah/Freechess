@@ -34,11 +34,19 @@ export default function GameRecap() {
       };
     }
     if (game.isInsufficientMaterial())
-      return { label: "Draw — insufficient material", key: "draw", color: "#9e9e9e" };
+      return {
+        label: "Draw — insufficient material",
+        key: "draw",
+        color: "#9e9e9e",
+      };
     if (game.isStalemate())
       return { label: "Draw — stalemate", key: "draw", color: "#9e9e9e" };
     if (game.isThreefoldRepetition())
-      return { label: "Draw — threefold repetition", key: "draw", color: "#9e9e9e" };
+      return {
+        label: "Draw — threefold repetition",
+        key: "draw",
+        color: "#9e9e9e",
+      };
     if (game.isDraw())
       return { label: "Draw — fifty-move rule", key: "draw", color: "#9e9e9e" };
     return { label: "You resigned", key: "resigned", color: "#ef5350" };
@@ -76,7 +84,11 @@ export default function GameRecap() {
         >
           {result.label}
         </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ mt: 0.5, display: "block" }}
+        >
           {Math.ceil(game.history().length / 2)} moves played
         </Typography>
       </Box>
@@ -96,7 +108,10 @@ export default function GameRecap() {
             fontWeight: 600,
             borderColor: "rgba(201,162,39,0.4)",
             color: "#c9a227",
-            "&:hover": { bgcolor: "rgba(201,162,39,0.08)", borderColor: "rgba(201,162,39,0.6)" },
+            "&:hover": {
+              bgcolor: "rgba(201,162,39,0.08)",
+              borderColor: "rgba(201,162,39,0.6)",
+            },
           }}
         >
           Open in Analysis
